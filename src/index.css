@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+
+  --color-tns-navy: #161C40;
+  --color-tns-footer: #141937;
+  --color-tns-brown: #392D2D;
+  --color-tns-card: #CCCCC5;
+  --color-tns-black: #090F15;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: #090F15;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+  }
+}
+
+/* Animasi galeri lookbook berjalan otomatis ke kanan (infinite seamless) */
+@keyframes marqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.animate-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: marqueeRight 32s linear infinite;
+  will-change: transform;
+}
+
+/* Opsional: berhenti sebentar kalau kursor diarahkan ke foto */
+.animate-marquee-right:hover {
+  animation-play-state: paused;
+}
