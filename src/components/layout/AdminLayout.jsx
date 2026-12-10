@@ -12,6 +12,7 @@ import {
     X,
 } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo';
+import ProductsStatus from '../common/ProductsStatus';
 import { clearAdminToken } from '../../utils/api';
 
 const NAV_ITEMS = [
@@ -186,6 +187,7 @@ export default function AdminLayout() {
                     )}
 
                     <Outlet />
+                    <ProductsStatus />
                 </main>
             </div>
         </div>

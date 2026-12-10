@@ -10,6 +10,8 @@ const EMPTY_FORM = {
     category: 'Workshirt',
     price: '',
     publishStatus: 'Aktif',
+    batchName: 'Batch 1',
+    color: '',
     description: '',
     frontImage: '',
     backImage: '',
@@ -35,6 +37,7 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
     const [form, setForm] = useState(EMPTY_FORM);
     const [showAiPicker, setShowAiPicker] = useState(false);
     const [aiMockups, setAiMockups] = useState(FALLBACK_AI_MOCKUPS);
+    const [saving, setSaving] = useState(false);
 
     const frontInputRef = useRef(null);
     const backInputRef = useRef(null);
@@ -62,6 +65,8 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                 category: initialProduct.category || 'Workshirt',
                 price: initialProduct.price ?? '',
                 publishStatus: initialProduct.publishStatus || 'Aktif',
+                batchName: initialProduct.batchName || 'Batch 1',
+                color: initialProduct.color || '',
                 description: initialProduct.description || '',
                 frontImage: initialProduct.image || initialProduct.images?.[0] || '',
                 backImage: initialProduct.backImage || initialProduct.images?.[1] || '',
@@ -130,9 +135,9 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
         setShowAiPicker(false);
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!form.name.trim()) return;
+        if (!form.name.trim() || saving) return;
 
         const slug = form.name
             .toLowerCase()
@@ -144,7 +149,8 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
         const finalFront = form.frontImage || fallbackImg;
         const finalBack = form.backImage || '';
 
-        onSave({
+        setSaving(true);
+        const saved = await onSave({
             ...(initialProduct || {}),
             id: isEdit ? initialProduct.id : `${slug}-${Date.now()}`,
             name: form.name.trim(),
@@ -154,6 +160,8 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
             category: form.category,
             price: Math.max(0, Number(form.price) || 0),
             publishStatus: form.publishStatus,
+            batchName: form.batchName.trim(),
+            color: form.color.trim(),
             description: form.description.trim(),
             image: finalFront,
             backImage: finalBack,
@@ -165,8 +173,10 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                 XL: Number(form.variants.XL) || 0,
             },
         });
+        setSaving(false);
 
-        onClose();
+        // Biarkan form terbuka jika gagal, agar isian tidak hilang
+        if (saved) onClose();
     };
 
     return (
@@ -380,6 +390,28 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                     </div>
                 </div>
 
+                {/* Warna & batch dipakai dashboard penjualan */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label className="font-poppins block text-[16px] font-medium text-black">
+                        Warna
+                        <input
+                            type="text"
+                            value={form.color}
+                            onChange={(e) => setForm({ ...form, color: e.target.value })}
+                            className="mt-1.5 w-full h-[38px] rounded-full border border-[#141937] px-4 text-[15px] font-light"
+                        />
+                    </label>
+                    <label className="font-poppins block text-[16px] font-medium text-black">
+                        Batch
+                        <input
+                            type="text"
+                            value={form.batchName}
+                            onChange={(e) => setForm({ ...form, batchName: e.target.value })}
+                            className="mt-1.5 w-full h-[38px] rounded-full border border-[#141937] px-4 text-[15px] font-light"
+                        />
+                    </label>
+                </div>
+
                 {/* Baris 2: Harga Satuan & Status Tayang */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -475,6 +507,7 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                         </button>
                         <button
                             type="submit"
+                        disabled={saving}
                             className="font-poppins px-6 py-2 rounded-full bg-[#121934] text-white text-[16px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
                         >
                             {isEdit ? 'Simpan Perubahan' : 'Simpan Produk'}

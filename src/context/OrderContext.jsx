@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { INITIAL_PRODUCTS } from '../data/mockData';
+import { getErrorMessage } from '../utils/api';
+import { fetchProducts, saveProductApi, deleteProductApi } from '../utils/productApi';
 
 const OrderContext = createContext();
-
-const PRODUCTS_STORAGE_KEY = 'tns_products_v2';
 
 const getProdImg = (id) =>
     INITIAL_PRODUCTS.find((p) => p.id === id)?.image || '';
@@ -223,32 +223,45 @@ export function OrderProvider({ children }) {
         }
     });
 
-    const [products, setProducts] = useState(() => {
+    // Produk dan stok berasal dari backend; pesanan masih di localStorage
+    const [allProducts, setAllProducts] = useState([]);
+    const [productsLoading, setProductsLoading] = useState(true);
+    const [productsError, setProductsError] = useState('');
+
+    const refreshProducts = useCallback(async () => {
         try {
-            const saved = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-            if (saved) return JSON.parse(saved);
-        } catch {
-            // fallback
+            setAllProducts(await fetchProducts());
+            setProductsError('');
+        } catch (error) {
+            setProductsError(getErrorMessage(error));
+        } finally {
+            setProductsLoading(false);
         }
-        return INITIAL_PRODUCTS;
-    });
+    }, []);
+
+    useEffect(() => {
+        refreshProducts();
+    }, [refreshProducts]);
+
+    const saveProduct = async (product, id) => {
+        await saveProductApi(product, id);
+        await refreshProducts();
+    };
+
+    const deleteProduct = async (id) => {
+        await deleteProductApi(id);
+        await refreshProducts();
+    };
+
+    const products = allProducts.filter((p) => p.publishStatus !== 'Arsip');
 
     useEffect(() => {
         localStorage.setItem('tns_admin_orders', JSON.stringify(orders));
     }, [orders]);
 
-    useEffect(() => {
-        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
-    }, [products]);
-
     // Sinkronisasi real-time antar tab browser (misal Tab 1: Admin, Tab 2: Etalase)
     useEffect(() => {
         const handleStorageSync = (e) => {
-            if (e.key === PRODUCTS_STORAGE_KEY && e.newValue) {
-                try {
-                    setProducts(JSON.parse(e.newValue));
-                } catch { }
-            }
             if (e.key === 'tns_admin_orders' && e.newValue) {
                 try {
                     setOrders(JSON.parse(e.newValue));
@@ -258,21 +271,6 @@ export function OrderProvider({ children }) {
         window.addEventListener('storage', handleStorageSync);
         return () => window.removeEventListener('storage', handleStorageSync);
     }, []);
-
-    const adjustStock = (items, direction = -1) => {
-        setProducts((prev) =>
-            prev.map((prod) => {
-                const matched = items.filter((item) => item.id === prod.id);
-                if (matched.length === 0) return prod;
-                const nextVariants = { ...prod.variants };
-                matched.forEach((m) => {
-                    const current = nextVariants[m.size] ?? 0;
-                    nextVariants[m.size] = Math.max(0, current + direction * m.qty);
-                });
-                return { ...prod, variants: nextVariants };
-            })
-        );
-    };
 
     // Dipakai oleh Checkout Pelanggan
     const createOrder = ({ customer, paymentMethod, items, userId }) => {
@@ -330,10 +328,6 @@ export function OrderProvider({ children }) {
             items,
         };
 
-        if (isPaid) {
-            adjustStock(items, -1);
-        }
-
         setOrders((prev) => [newOrder, ...prev]);
         return newOrder;
     };
@@ -345,10 +339,6 @@ export function OrderProvider({ children }) {
     };
 
     const confirmOrderPayment = (orderId) => {
-        const target = orders.find((o) => o.id === orderId);
-        if (target && target.paymentStatus !== 'Lunas') {
-            adjustStock(target.items, -1);
-        }
         updateOrder(orderId, {
             paymentStatus: 'Lunas',
             status: 'Diproses',
@@ -402,7 +392,12 @@ export function OrderProvider({ children }) {
             value={{
                 orders,
                 products,
-                setProducts,
+                allProducts,
+                productsLoading,
+                productsError,
+                refreshProducts,
+                saveProduct,
+                deleteProduct,
                 createOrder,
                 createManualOrder,
                 updateOrder,

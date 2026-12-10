@@ -9,6 +9,7 @@ import {
     Loader2,
 } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
+import { getErrorMessage } from '../../utils/api';
 
 const STORAGE_KEY = 'tns_ai_mockups';
 
@@ -49,7 +50,7 @@ function processImageToStudioPng(dataUrl) {
 }
 
 export default function MockupGeneratorPage() {
-    const { products, setProducts } = useOrders();
+    const { products, saveProduct } = useOrders();
 
     const defaultHistory = products.slice(0, 3).map((p) => ({
         id: `hist-${p.id}`,
@@ -168,7 +169,7 @@ export default function MockupGeneratorPage() {
         document.body.removeChild(link);
     };
 
-    const handleSaveMockup = () => {
+    const handleSaveMockup = async () => {
         if (!generatedMockup.front) return;
 
         const label = selectedProduct?.name || generatedMockup.productName || 'Mockup TNS';
@@ -188,20 +189,19 @@ export default function MockupGeneratorPage() {
 
         // Ikut perbarui foto produk terpilih di katalog (opsional langsung sinkron)
         if (selectedProduct) {
-            setProducts((prev) =>
-                prev.map((prod) =>
-                    prod.id === selectedProduct.id
-                        ? {
-                            ...prod,
-                            image: generatedMockup.front,
-                            backImage: generatedMockup.back || prod.backImage || '',
-                            images: generatedMockup.back
-                                ? [generatedMockup.front, generatedMockup.back]
-                                : [generatedMockup.front],
-                        }
-                        : prod
-                )
-            );
+            try {
+                await saveProduct(
+                    {
+                        ...selectedProduct,
+                        image: generatedMockup.front,
+                        backImage: generatedMockup.back || selectedProduct.backImage,
+                    },
+                    selectedProduct.id
+                );
+            } catch (error) {
+                alert(getErrorMessage(error));
+                return;
+            }
         }
 
         setSaveSuccess(true);

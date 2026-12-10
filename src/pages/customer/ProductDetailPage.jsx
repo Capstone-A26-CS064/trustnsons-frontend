@@ -14,7 +14,7 @@ import AiSizeAdvisorModal from '../../components/common/AiSizeAdvisorModal';
 import { useCart } from '../../context/CartContext';
 import { useOrders } from '../../context/OrderContext';
 import { useAuth } from '../../context/AuthContext';
-import { INITIAL_PRODUCTS, getSizeChartByProduct } from '../../data/mockData';
+import { getSizeChartByProduct } from '../../data/mockData';
 
 const FLIP_THRESHOLD = 35;
 
@@ -23,11 +23,10 @@ export default function ProductDetailPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const { addToCart } = useCart();
-    const { products } = useOrders();
+    const { products, productsLoading } = useOrders();
     const { user } = useAuth();
 
-    const catalogSource = products?.length ? products : INITIAL_PRODUCTS;
-    const product = catalogSource.find((p) => String(p.id) === String(id));
+    const product = products.find((p) => String(p.id) === String(id));
 
     const [selectedSize, setSelectedSize] = useState('');
     const [qty, setQty] = useState(1);
@@ -55,6 +54,10 @@ export default function ProductDetailPage() {
         setDragOffset(0);
         setAddedToast(false);
     }, [product?.id]);
+
+    if (!product && productsLoading) {
+        return <div className="min-h-screen bg-white pt-40 text-center">Memuat produk...</div>;
+    }
 
     if (!product) {
         return (

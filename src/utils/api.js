@@ -33,7 +33,10 @@ api.interceptors.response.use(
         const isLogin = error.config?.url === '/auth/login';
         if (error.response?.status === 401 && !isLogin) {
             clearAdminToken();
-            window.location.assign('/admin/login');
+            // Pelanggan tidak perlu dilempar ke login admin
+            if (window.location.pathname.startsWith('/admin')) {
+                window.location.assign('/admin/login');
+            }
         }
         return Promise.reject(error);
     }
