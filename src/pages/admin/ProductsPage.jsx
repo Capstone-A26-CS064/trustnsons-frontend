@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     Plus,
     Search,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
 import { formatRupiah } from '../../utils/helpers';
+import { getErrorMessage } from '../../utils/api';
 import ModalProduk from '../../components/admin/ModalProduk';
 
 const STATUS_BADGE = {
@@ -27,7 +28,12 @@ function getProductStatus(variants = {}) {
 }
 
 export default function ProductsPage() {
-    const { products, setProducts } = useOrders();
+    const { allProducts: products, refreshProducts, saveProduct, deleteProduct } = useOrders();
+
+    // Setelah login, muat ulang agar produk arsip ikut tampil
+    useEffect(() => {
+        refreshProducts();
+    }, [refreshProducts]);
 
     const [statusFilter, setStatusFilter] = useState('Semua');
     const [categoryFilter, setCategoryFilter] = useState('Semua Kategori');
@@ -37,9 +43,9 @@ export default function ProductsPage() {
 
     const enrichedProducts = useMemo(
         () =>
-            products.map((prod, idx) => ({
+            products.map((prod) => ({
                 ...prod,
-                sku: prod.sku || `SKU-TNS-0${idx + 1}`,
+                sku: prod.sku,
                 stockStatus: getProductStatus(prod.variants),
             })),
         [products]
@@ -82,22 +88,26 @@ export default function ProductsPage() {
         setModalOpen(true);
     };
 
-    const handleSaveProduct = (savedProduct) => {
-        setProducts((prev) => {
-            const exists = prev.some((p) => p.id === savedProduct.id);
-            if (exists) {
-                return prev.map((p) => (p.id === savedProduct.id ? savedProduct : p));
-            }
-            return [savedProduct, ...prev];
-        });
+    const handleSaveProduct = async (savedProduct) => {
+        try {
+            await saveProduct(savedProduct, editingProduct?.id);
+            return true;
+        } catch (error) {
+            alert(getErrorMessage(error));
+            return false;
+        }
     };
 
-    const handleDeleteProduct = (prod) => {
+    const handleDeleteProduct = async (prod) => {
         const confirmed = window.confirm(
             `Hapus produk "${prod.name}" dari daftar katalog?`
         );
         if (!confirmed) return;
-        setProducts((prev) => prev.filter((p) => p.id !== prod.id));
+        try {
+            await deleteProduct(prod.id);
+        } catch (error) {
+            alert(getErrorMessage(error));
+        }
     };
 
     return (

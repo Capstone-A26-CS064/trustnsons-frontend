@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import ProductCard from '../../components/common/ProductCard';
 import { useOrders } from '../../context/OrderContext';
-import { INITIAL_PRODUCTS } from '../../data/mockData';
 import {
     DEFAULT_HOME_MEDIA,
     HOME_MEDIA_STORAGE_KEY,
@@ -116,7 +115,7 @@ export default function HomePage() {
         }
     }, [quoteSlide, quoteImages.length]);
 
-    const catalogList = (products?.length ? products : INITIAL_PRODUCTS).filter(
+    const catalogList = products.filter(
         (item) => item.publishStatus !== 'Arsip'
     );
     const bestSellers = catalogList.slice(0, 3);

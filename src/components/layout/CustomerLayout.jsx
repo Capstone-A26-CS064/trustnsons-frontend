@@ -4,6 +4,7 @@ import { ShoppingBag, User } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext'; // <-- TAMBAHAN 1
 import BrandLogo from '../common/BrandLogo';
+import ProductsStatus from '../common/ProductsStatus';
 import Footer from './Footer';
 
 function InstagramIcon({ className = 'w-6 h-6' }) {
@@ -148,6 +149,7 @@ export default function CustomerLayout() {
             {/* KONTEN HALAMAN */}
             <main className="flex-1">
                 <Outlet />
+                <ProductsStatus />
             </main>
 
             {/* FOOTER (#141937) */}

@@ -3,7 +3,6 @@ import { ChevronDown, Search, Sparkles } from 'lucide-react';
 import CatalogProductCard from '../../components/common/CatalogProductCard';
 import AiSizeAdvisorModal from '../../components/common/AiSizeAdvisorModal';
 import { useOrders } from '../../context/OrderContext';
-import { INITIAL_PRODUCTS } from '../../data/mockData';
 
 const CATEGORIES = ['Semua', 'Workshirt', 'Longsleeve'];
 
@@ -15,10 +14,8 @@ export default function CatalogPage() {
     const [sortBy, setSortBy] = useState('default');
     const [isAiOpen, setIsAiOpen] = useState(false);
 
-    // Ambil produk aktif dari context (fallback ke INITIAL_PRODUCTS)
     const activeProducts = useMemo(() => {
-        const source = products?.length ? products : INITIAL_PRODUCTS;
-        return source.filter((item) => item.publishStatus !== 'Arsip');
+        return products.filter((item) => item.publishStatus !== 'Arsip');
     }, [products]);
 
     const handleSearchSubmit = (e) => {
