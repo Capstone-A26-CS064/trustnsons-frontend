@@ -1,10 +1,17 @@
+import { useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { Package } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
 import { formatRupiah } from '../../utils/helpers';
 
 export default function OrdersPage() {
-    const { orders } = useOrders();
+    const { myOrders: orders, ordersLoading, ordersError, refreshMyOrders } = useOrders();
+    const { user } = useAuth();
+
+    useEffect(() => {
+        refreshMyOrders(user?.id);
+    }, [refreshMyOrders, user?.id]);
 
     return (
         <div className="bg-white min-h-screen pt-32 pb-24 px-4 sm:px-6">
@@ -12,6 +19,12 @@ export default function OrdersPage() {
                 <h1 className="text-3xl sm:text-[39px] font-bold text-black">
                     Pesanan Saya
                 </h1>
+
+                {(ordersLoading || ordersError) && (
+                    <p role="status" className="mt-4 text-sm text-[#8C8E8D]">
+                        {ordersLoading ? 'Memuat pesanan...' : ordersError}
+                    </p>
+                )}
 
                 {orders.length === 0 ? (
                     <div className="mt-16 py-20 rounded-[20px] border border-[#8C8E8D]/60 text-center">

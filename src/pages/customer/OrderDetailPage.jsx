@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Copy, MapPin, Package } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
@@ -39,12 +39,22 @@ function WhatsAppIcon({ className = 'w-5 h-5' }) {
 export default function OrderDetailPage() {
     const { id } = useParams();
     const { user } = useAuth();
-    const { getOrderById, isOrderOwnedByUser } = useOrders();
+    const { myOrders, ordersLoading, ordersError, refreshMyOrders } = useOrders();
     const [copied, setCopied] = useState(false);
 
-    const rawOrder = getOrderById(id);
-    const order =
-        rawOrder && isOrderOwnedByUser(rawOrder, user) ? rawOrder : null;
+    useEffect(() => {
+        refreshMyOrders(user?.id);
+    }, [refreshMyOrders, user?.id]);
+
+    const order = myOrders.find((o) => o.id === id) || null;
+
+    if (!order && (ordersLoading || ordersError)) {
+        return (
+            <div className="min-h-screen bg-white pt-40 text-center" role="status">
+                {ordersLoading ? 'Memuat pesanan...' : ordersError}
+            </div>
+        );
+    }
 
     if (!order) {
         return (

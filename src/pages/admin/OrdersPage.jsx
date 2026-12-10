@@ -287,6 +287,20 @@ export default function OrdersPage() {
                                                     </button>
                                                 )}
 
+                                                {['Menunggu Ongkir', 'Menunggu Bayar', 'Diproses'].includes(order.status) && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (window.confirm(`Batalkan pesanan ${order.id}?`)) {
+                                                                updateOrder(order.id, { status: 'Dibatalkan' });
+                                                            }
+                                                        }}
+                                                        className="block w-[112px] mt-1 text-[9px] text-red-700 underline cursor-pointer"
+                                                    >
+                                                        Batalkan
+                                                    </button>
+                                                )}
+
                                                 {order.status === 'Dibatalkan' && (
                                                     <span className="italic text-[10px] text-[#8C8E8D]">
                                                         Stok Dikembalikan

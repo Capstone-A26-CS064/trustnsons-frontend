@@ -101,6 +101,7 @@ export default function CheckoutPage() {
     });
 
     const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
     const [gpsStatus, setGpsStatus] = useState('');
 
     if (cart.length === 0) {
@@ -190,8 +191,9 @@ export default function CheckoutPage() {
         );
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitting) return;
         setError('');
 
         if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
@@ -203,7 +205,13 @@ export default function CheckoutPage() {
         const fullAddress = `${form.address.trim()}, Kec. ${form.district}, ${form.city}, ${form.province}${form.postalCode ? ` ${form.postalCode}` : ''
             }`;
 
-        const newOrder = createOrder({
+        // Jendela WhatsApp dibuka lebih dulu agar tidak diblokir browser
+        const waWindow = window.open('', '_blank');
+        setSubmitting(true);
+
+        let newOrder;
+        try {
+            newOrder = await createOrder({
             userId: user?.id,
             customer: {
                 name: form.name.trim(),
@@ -225,7 +233,13 @@ export default function CheckoutPage() {
                 qty: item.qty,
                 price: item.price,
             })),
-        });
+            });
+        } catch (err) {
+            waWindow?.close();
+            setError(err.message);
+            setSubmitting(false);
+            return;
+        }
 
         const adminWa = import.meta.env.VITE_ADMIN_WA || '6281234567890';
         const itemLines = cart
@@ -254,11 +268,11 @@ Lokasi Maps: ${mapsUrl}${form.notes.trim() ? `\nCatatan: ${form.notes.trim()}` :
 
 Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`;
 
-        window.open(
-            `https://wa.me/${adminWa}?text=${encodeURIComponent(waText)}`,
-            '_blank',
-            'noopener,noreferrer'
-        );
+        const waUrl = `https://wa.me/${adminWa}?text=${encodeURIComponent(waText)}`;
+        if (waWindow) {
+            waWindow.opener = null;
+            waWindow.location.href = waUrl;
+        }
 
         clearCart();
         navigate(`/pesanan-saya/${String(newOrder.id).replace(/^#/, '')}`);
@@ -567,6 +581,7 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             {/* Tombol Kirim Pesanan ke WhatsApp */}
                             <button
                                 type="submit"
+                                disabled={submitting}
                                 className="w-full h-[60px] rounded-[10px] bg-[#141937] text-white text-[16px] sm:text-[17px] font-bold flex items-center justify-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
                             >
                                 <WhatsAppIcon className="w-6 h-6 shrink-0" />

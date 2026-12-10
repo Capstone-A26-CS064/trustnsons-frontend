@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
     LayoutGrid,
     FileText,
@@ -12,6 +12,7 @@ import {
     X,
 } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo';
+import { useOrders } from '../../context/OrderContext';
 import ProductsStatus from '../common/ProductsStatus';
 import { clearAdminToken } from '../../utils/api';
 
@@ -25,6 +26,13 @@ const NAV_ITEMS = [
 
 export default function AdminLayout() {
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const { refreshOrders, ordersLoading, ordersError } = useOrders();
+
+    // Muat pesanan terbaru setiap kali pindah halaman admin
+    useEffect(() => {
+        refreshOrders();
+    }, [refreshOrders, pathname]);
     const [desktopOpen, setDesktopOpen] = useState(true);
     const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -186,6 +194,11 @@ export default function AdminLayout() {
                         </div>
                     )}
 
+                    {(ordersLoading || ordersError) && (
+                        <p role="status" className="text-sm text-[#8C8E8D] mb-2">
+                            {ordersLoading ? 'Memuat pesanan...' : ordersError}
+                        </p>
+                    )}
                     <Outlet />
                     <ProductsStatus />
                 </main>

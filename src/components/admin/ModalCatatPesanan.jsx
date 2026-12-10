@@ -14,7 +14,7 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
     const [rows, setRows] = useState([
         {
-            productId: products[0]?.id || 'tns-essence-white',
+            productId: products[0]?.id || '',
             size: 'S',
             qty: 1,
         },
@@ -63,10 +63,10 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
     const totalHarga = rows.reduce((sum, r) => sum + getRowSubtotal(r), 0);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         const validItems = rows
-            .filter((r) => r.productId && r.size && r.qty > 0)
+            .filter((r) => products.some((p) => p.id === r.productId) && r.size && r.qty > 0)
             .map((r) => {
                 const prod = products.find((p) => p.id === r.productId);
                 return {
@@ -81,13 +81,14 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
         if (!customerName.trim() || validItems.length === 0) return;
 
-        createManualOrder({
+        const saved = await createManualOrder({
             customerName: customerName.trim(),
             whatsapp: whatsapp.trim() || '-',
             source,
             isPaid,
             items: validItems,
         });
+        if (!saved) return;
 
         setCustomerName('');
         setWhatsapp('');

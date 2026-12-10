@@ -33,12 +33,19 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
     const numericOngkir = Number(shippingCost) || 0;
     const totalAkhir = subtotal + numericOngkir;
 
-    const handleSave = (sendWa = false) => {
-        onSave(order.id, {
+    const handleSave = async (sendWa = false) => {
+        // Jendela dibuka lebih dulu agar tidak diblokir browser
+        const waWindow = sendWa ? window.open('', '_blank') : null;
+        const saved = await onSave(order.id, {
             courier,
             shippingCost: numericOngkir,
             status: 'Menunggu Bayar',
         });
+
+        if (!saved) {
+            waWindow?.close();
+            return;
+        }
 
         if (sendWa) {
             const phone = (order.customer?.phone || '6281234567890').replace(/^0/, '62');
@@ -49,7 +56,9 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 `• *Total Akhir: ${formatRupiah(totalAkhir)}*\n\n` +
                 `Silakan lakukan pembayaran agar pesanan segera kami proses.`
             );
-            window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+            const url = `https://wa.me/${phone}?text=${msg}`;
+            if (waWindow) waWindow.location.href = url;
+            else window.location.assign(url);
         }
 
         onClose();

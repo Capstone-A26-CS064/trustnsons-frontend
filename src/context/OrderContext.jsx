@@ -1,232 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { INITIAL_PRODUCTS } from '../data/mockData';
 import { getErrorMessage } from '../utils/api';
 import { fetchProducts, saveProductApi, deleteProductApi } from '../utils/productApi';
+import {
+    fetchOrders,
+    fetchMyOrders,
+    createOrderApi,
+    createManualOrderApi,
+    updateOrderApi,
+    confirmOrderApi,
+} from '../utils/orderApi';
 
 const OrderContext = createContext();
 
-const getProdImg = (id) =>
-    INITIAL_PRODUCTS.find((p) => p.id === id)?.image || '';
-
-const DEFAULT_ORDERS = [
-    {
-        id: '#TNS-001',
-        userId: '',
-        date: '28 Nov 2026',
-        source: 'Website',
-        status: 'Diproses',
-        paymentMethod: 'Transfer Bank',
-        paymentStatus: 'Lunas',
-        courier: 'J&T Express',
-        trackingNumber: '',
-        shippingCost: 15000,
-        customer: {
-            name: 'Raka Pratama',
-            phone: '081234567801',
-            address: 'Jl. Sudirman No. 123, Kebayoran Baru, Jakarta Selatan',
-        },
-        items: [
-            {
-                id: 'tns-essence-white',
-                name: 'TNS Essence #White',
-                image: getProdImg('tns-essence-white'),
-                size: 'S',
-                qty: 1,
-                price: 250000,
-            },
-            {
-                id: 'tns-legacy-navy',
-                name: 'TNS Legacy #Navy',
-                image: getProdImg('tns-legacy-navy'),
-                size: 'S',
-                qty: 1,
-                price: 200000,
-            },
-        ],
-    },
-    {
-        id: '#TNS-002',
-        userId: '',
-        date: '29 Nov 2026',
-        source: 'WhatsApp',
-        status: 'Menunggu Ongkir',
-        paymentMethod: 'Transfer Bank',
-        paymentStatus: 'Menunggu',
-        courier: '',
-        trackingNumber: '',
-        shippingCost: null,
-        customer: {
-            name: 'B',
-            phone: '081234567802',
-            address: 'Jl. Juanda No. 45, Samarinda Ulu, Samarinda',
-        },
-        items: [
-            {
-                id: 'tns-essence-white',
-                name: 'TNS Essence #White',
-                image: getProdImg('tns-essence-white'),
-                size: 'S',
-                qty: 1,
-                price: 250000,
-            },
-            {
-                id: 'tns-legacy-navy',
-                name: 'TNS Legacy #Navy',
-                image: getProdImg('tns-legacy-navy'),
-                size: 'S',
-                qty: 1,
-                price: 200000,
-            },
-        ],
-    },
-    {
-        id: '#TNS-003',
-        userId: '',
-        date: '01 Des 2026',
-        source: 'Instagram',
-        status: 'Dikirim',
-        paymentMethod: 'QRIS',
-        paymentStatus: 'Lunas',
-        courier: 'JNE Reguler',
-        trackingNumber: 'JNE882910441',
-        shippingCost: 10000,
-        customer: {
-            name: 'C',
-            phone: '081234567803',
-            address: 'Jl. Diponegoro No. 18, Bandung',
-        },
-        items: [
-            {
-                id: 'tns-essence-white',
-                name: 'TNS Essence #White',
-                image: getProdImg('tns-essence-white'),
-                size: 'M',
-                qty: 1,
-                price: 250000,
-            },
-        ],
-    },
-    {
-        id: '#TNS-004',
-        userId: '',
-        date: '02 Des 2026',
-        source: 'Tiktok',
-        status: 'Menunggu Bayar',
-        paymentMethod: 'Transfer Bank',
-        paymentStatus: 'Menunggu',
-        courier: 'SiCepat',
-        trackingNumber: '',
-        shippingCost: 20000,
-        customer: {
-            name: 'D',
-            phone: '081234567804',
-            address: 'Jl. Ahmad Yani No. 77, Surabaya',
-        },
-        items: [
-            {
-                id: 'tns-legacy-navy',
-                name: 'TNS Legacy #Navy',
-                image: getProdImg('tns-legacy-navy'),
-                size: 'S',
-                qty: 1,
-                price: 200000,
-            },
-        ],
-    },
-    {
-        id: '#TNS-005',
-        userId: '',
-        date: '03 Des 2026',
-        source: 'Website',
-        status: 'Dibatalkan',
-        paymentMethod: 'Transfer Bank',
-        paymentStatus: 'Dibatalkan',
-        courier: 'AnterAja',
-        trackingNumber: '',
-        shippingCost: 5000,
-        customer: {
-            name: 'E',
-            phone: '081234567805',
-            address: 'Jl. Malioboro No. 12, Yogyakarta',
-        },
-        items: [
-            {
-                id: 'tns-essence-white',
-                name: 'TNS Essence #White',
-                image: getProdImg('tns-essence-white'),
-                size: 'XL',
-                qty: 1,
-                price: 250000,
-            },
-        ],
-    },
-    {
-        id: '#TNS-006',
-        userId: '',
-        date: '04 Des 2026',
-        source: 'WhatsApp',
-        status: 'Selesai',
-        paymentMethod: 'QRIS',
-        paymentStatus: 'Lunas',
-        courier: 'J&T Express',
-        trackingNumber: 'JP991203847',
-        shippingCost: 15000,
-        customer: {
-            name: 'F',
-            phone: '081234567806',
-            address: 'Jl. Gatot Subroto No. 9, Medan',
-        },
-        items: [
-            {
-                id: 'tns-legacy-navy',
-                name: 'TNS Legacy #Navy',
-                image: getProdImg('tns-legacy-navy'),
-                size: 'L',
-                qty: 1,
-                price: 200000,
-            },
-        ],
-    },
-];
-
-// Samakan format ID: "#TNS-006" dan "TNS-006" jadi sama
-const normalizeOrderId = (orderId) =>
-    decodeURIComponent(String(orderId || ''))
-        .trim()
-        .replace(/^#/, '')
-        .toUpperCase();
-
-// Samakan format nomor HP: "+62812..." / "62812..." jadi "0812..."
-const normalizePhone = (phone) => {
-    const digits = String(phone || '').replace(/\D/g, '');
-    if (digits.startsWith('62')) return `0${digits.slice(2)}`;
-    return digits;
-};
-
-// Ambil nomor ID tertinggi + 1 agar tidak pernah bentrok/duplikat
-const getNextOrderId = (orderList) => {
-    const maxNum = orderList.reduce((max, item) => {
-        const match = String(item.id || '').match(/(\d+)$/);
-        const num = match ? parseInt(match[1], 10) : 0;
-        return Math.max(max, num);
-    }, 0);
-    return `#TNS-${String(maxNum + 1).padStart(3, '0')}`;
-};
+const messageOf = (error) => (error.isAxiosError ? getErrorMessage(error) : error.message);
 
 export function OrderProvider({ children }) {
-    const [orders, setOrders] = useState(() => {
-        try {
-            const saved = localStorage.getItem('tns_admin_orders');
-            return saved ? JSON.parse(saved) : DEFAULT_ORDERS;
-        } catch {
-            return DEFAULT_ORDERS;
-        }
-    });
-
-    // Produk dan stok berasal dari backend; pesanan masih di localStorage
     const [allProducts, setAllProducts] = useState([]);
     const [productsLoading, setProductsLoading] = useState(true);
     const [productsError, setProductsError] = useState('');
+
+    const [adminOrders, setAdminOrders] = useState([]);
+    const [customerOrders, setCustomerOrders] = useState([]);
+    const [ordersLoading, setOrdersLoading] = useState(false);
+    const [ordersError, setOrdersError] = useState('');
 
     const refreshProducts = useCallback(async () => {
         try {
@@ -243,6 +39,41 @@ export function OrderProvider({ children }) {
         refreshProducts();
     }, [refreshProducts]);
 
+    const loadOrders = useCallback(async (loader, setter) => {
+        setOrdersLoading(true);
+        try {
+            setter(await loader());
+            setOrdersError('');
+        } catch (error) {
+            setOrdersError(getErrorMessage(error));
+        } finally {
+            setOrdersLoading(false);
+        }
+    }, []);
+
+    const refreshOrders = useCallback(
+        () => loadOrders(fetchOrders, setAdminOrders),
+        [loadOrders]
+    );
+    const refreshMyOrders = useCallback(
+        (userId) => loadOrders(() => fetchMyOrders(userId), setCustomerOrders),
+        [loadOrders]
+    );
+
+    const products = allProducts.filter((p) => p.publishStatus !== 'Arsip');
+
+    // Foto item diambil dari data produk
+    const withImages = (list) =>
+        list.map((order) => ({
+            ...order,
+            items: order.items.map((item) => ({
+                ...item,
+                image: allProducts.find((p) => p.id === item.id)?.image || '',
+            })),
+        }));
+    const orders = withImages(adminOrders);
+    const myOrders = withImages(customerOrders);
+
     const saveProduct = async (product, id) => {
         await saveProductApi(product, id);
         await refreshProducts();
@@ -253,144 +84,88 @@ export function OrderProvider({ children }) {
         await refreshProducts();
     };
 
-    const products = allProducts.filter((p) => p.publishStatus !== 'Arsip');
-
-    useEffect(() => {
-        localStorage.setItem('tns_admin_orders', JSON.stringify(orders));
-    }, [orders]);
-
-    // Sinkronisasi real-time antar tab browser (misal Tab 1: Admin, Tab 2: Etalase)
-    useEffect(() => {
-        const handleStorageSync = (e) => {
-            if (e.key === 'tns_admin_orders' && e.newValue) {
-                try {
-                    setOrders(JSON.parse(e.newValue));
-                } catch { }
+    const toApiItems = (items) =>
+        items.map((item) => {
+            const variantId = products.find((p) => p.id === item.id)?.variantIds[item.size];
+            if (!variantId) {
+                throw new Error(
+                    `${item.name} ukuran ${item.size} sudah tidak tersedia. Hapus lalu pilih ulang.`
+                );
             }
-        };
-        window.addEventListener('storage', handleStorageSync);
-        return () => window.removeEventListener('storage', handleStorageSync);
-    }, []);
-
-    // Dipakai oleh Checkout Pelanggan
-    const createOrder = ({ customer, paymentMethod, items, userId }) => {
-        const now = new Date();
-        const dateStr = now.toLocaleDateString('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
+            return { product_variant_id: variantId, quantity: item.qty };
         });
 
-        const newOrder = {
-            id: getNextOrderId(orders),
-            userId: userId || '',
-            date: dateStr,
-            source: 'Website',
-            status: 'Menunggu Ongkir',
-            paymentMethod,
-            paymentStatus: 'Menunggu',
-            courier: '',
-            trackingNumber: '',
-            shippingCost: null,
-            customer,
-            items,
-        };
-
-        setOrders((prev) => [newOrder, ...prev]);
-        return newOrder;
-    };
-
-    // Dipakai oleh Modal Catat Pesanan Baru (Admin)
-    const createManualOrder = ({ customerName, whatsapp, source, isPaid, items }) => {
-        const now = new Date();
-        const dateStr = now.toLocaleDateString('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        });
-
-        const newOrder = {
-            id: getNextOrderId(orders),
-            userId: '',
-            date: dateStr,
-            source: source || 'WhatsApp',
-            status: isPaid ? 'Diproses' : 'Menunggu Bayar',
-            paymentMethod: 'Transfer / Manual',
-            paymentStatus: isPaid ? 'Lunas' : 'Menunggu',
-            courier: 'Kurir Toko',
-            trackingNumber: '',
-            shippingCost: 0,
-            customer: {
-                name: customerName,
-                phone: whatsapp,
-                address: 'Pesanan Manual Admin',
-            },
-            items,
-        };
-
-        setOrders((prev) => [newOrder, ...prev]);
-        return newOrder;
-    };
-
-    const updateOrder = (orderId, updates) => {
-        setOrders((prev) =>
-            prev.map((order) => (order.id === orderId ? { ...order, ...updates } : order))
-        );
-    };
-
-    const confirmOrderPayment = (orderId) => {
-        updateOrder(orderId, {
-            paymentStatus: 'Lunas',
-            status: 'Diproses',
-        });
-    };
-
-    const isOrderOwnedByUser = (order, user) => {
-        if (!order || !user) return false;
-
-        if (order.userId && user.id) {
-            if (String(order.userId).trim().toLowerCase() === String(user.id).trim().toLowerCase()) {
-                return true;
-            }
+    // Checkout pelanggan. Melempar error agar halaman bisa menampilkan pesannya.
+    const createOrder = async ({ customer, paymentMethod, items, userId }) => {
+        try {
+            const order = await createOrderApi(
+                {
+                    customer_name: customer.name,
+                    customer_phone: customer.phone,
+                    shipping_address: customer.address,
+                    payment_method: paymentMethod,
+                    notes: customer.notes || '',
+                    maps_url: customer.mapsUrl || '',
+                    items: toApiItems(items),
+                },
+                userId
+            );
+            await refreshMyOrders(userId);
+            return order;
+        } catch (error) {
+            throw new Error(messageOf(error));
         }
+    };
 
-        if (user.phone && order.customer?.phone) {
-            const userPhone = normalizePhone(user.phone);
-            const orderPhone = normalizePhone(order.customer.phone);
-            if (userPhone && orderPhone && userPhone === orderPhone) {
-                return true;
-            }
+    // Aksi admin: tampilkan pesan bila gagal, lalu muat ulang data
+    const runAdminAction = async (action) => {
+        try {
+            await action();
+            return true;
+        } catch (error) {
+            alert(messageOf(error));
+            return false;
+        } finally {
+            await Promise.all([refreshOrders(), refreshProducts()]);
         }
-
-        return false;
     };
 
-    const getOrderById = (orderId) => {
-        const target = normalizeOrderId(orderId);
-        const matches = orders.filter((o) => normalizeOrderId(o.id) === target);
-        if (matches.length === 0) return null;
-        return matches.find((o) => Boolean(o.userId)) || matches[0];
-    };
-
-    const getUserOrderById = (orderId, user) => {
-        if (!user) return null;
-        const target = normalizeOrderId(orderId);
-        return (
-            orders.find(
-                (o) => normalizeOrderId(o.id) === target && isOrderOwnedByUser(o, user)
-            ) || null
+    const createManualOrder = ({ customerName, whatsapp, source, isPaid, items }) =>
+        runAdminAction(() =>
+            createManualOrderApi({
+                customer_name: customerName,
+                customer_phone: whatsapp === '-' ? '' : whatsapp,
+                source: source || 'WhatsApp',
+                is_paid: isPaid,
+                items: toApiItems(items),
+            })
         );
-    };
 
-    const getOrdersByUser = (user) => {
-        if (!user) return [];
-        return orders.filter((order) => isOrderOwnedByUser(order, user));
-    };
+    const dbIdOf = (orderId) => adminOrders.find((o) => o.id === orderId)?.dbId;
+
+    const updateOrder = (orderId, updates) =>
+        runAdminAction(() => {
+            let body = { status: updates.status === 'Dibatalkan' ? 'CANCELLED' : 'COMPLETED' };
+            if (updates.shippingCost !== undefined) {
+                body = { shipping_cost: updates.shippingCost, courier: updates.courier };
+            } else if (updates.trackingNumber) {
+                body = { tracking_number: updates.trackingNumber };
+            }
+            return updateOrderApi(dbIdOf(orderId), body);
+        });
+
+    const confirmOrderPayment = (orderId) =>
+        runAdminAction(() => confirmOrderApi(dbIdOf(orderId)));
 
     return (
         <OrderContext.Provider
             value={{
                 orders,
+                myOrders,
+                ordersLoading,
+                ordersError,
+                refreshOrders,
+                refreshMyOrders,
                 products,
                 allProducts,
                 productsLoading,
@@ -402,10 +177,6 @@ export function OrderProvider({ children }) {
                 createManualOrder,
                 updateOrder,
                 confirmOrderPayment,
-                getOrderById,
-                getUserOrderById,
-                isOrderOwnedByUser,
-                getOrdersByUser,
             }}
         >
             {children}
