@@ -12,6 +12,7 @@ import {
     X,
 } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo';
+import { clearAdminToken } from '../../utils/api';
 
 const NAV_ITEMS = [
     { to: '/admin', label: 'Dasbor Utama', icon: LayoutGrid, end: true },
@@ -27,7 +28,7 @@ export default function AdminLayout() {
     const [mobileOpen, setMobileOpen] = useState(false);
 
     const handleLogout = () => {
-        localStorage.removeItem('tns_admin_logged_in');
+        clearAdminToken();
         navigate('/admin/login');
     };
 

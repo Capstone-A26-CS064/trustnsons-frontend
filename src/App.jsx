@@ -4,6 +4,7 @@ import { OrderProvider } from './context/OrderContext';
 import { CartProvider } from './context/CartContext';
 import CustomerLayout from './components/layout/CustomerLayout';
 import AdminLayout from './components/layout/AdminLayout';
+import RequireAdminAuth from './components/admin/RequireAdminAuth';
 import HomePage from './pages/customer/HomePage';
 import CatalogPage from './pages/customer/CatalogPage';
 import ProductDetailPage from './pages/customer/ProductDetailPage';
@@ -42,7 +43,14 @@ export default function App() {
               <Route path="/admin/login" element={<AdminLoginPage />} />
 
               {/* Sisi Admin */}
-              <Route path="/admin" element={<AdminLayout />}>
+              <Route
+                path="/admin"
+                element={
+                  <RequireAdminAuth>
+                    <AdminLayout />
+                  </RequireAdminAuth>
+                }
+              >
                 <Route index element={<DashboardPage />} />
                 <Route path="pesanan" element={<AdminOrdersPage />} />
                 <Route path="produk" element={<ProductsPage />} />
