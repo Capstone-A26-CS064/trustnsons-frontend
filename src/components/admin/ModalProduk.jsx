@@ -138,6 +138,10 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.name.trim() || saving) return;
+        if (!form.color.trim() || form.color.trim().toLowerCase() === 'unknown') {
+            alert('Warna produk wajib diisi (contoh: Hitam, Putih, Navy).');
+            return;
+        }
 
         const slug = form.name
             .toLowerCase()
@@ -393,9 +397,11 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                 {/* Warna & batch dipakai dashboard penjualan */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <label className="font-poppins block text-[16px] font-medium text-black">
-                        Warna
+                        Warna*
                         <input
                             type="text"
+                            required
+                            placeholder="Contoh: Hitam, Putih, Navy"
                             value={form.color}
                             onChange={(e) => setForm({ ...form, color: e.target.value })}
                             className="mt-1.5 w-full h-[38px] rounded-full border border-[#141937] px-4 text-[15px] font-light"

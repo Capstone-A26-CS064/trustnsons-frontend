@@ -1,5 +1,16 @@
 import { api, hasValidAdminToken } from './api';
 
+export const inferColorFromName = (name = '', rawColor = '') => {
+    const clean = String(rawColor || '').trim();
+    if (clean && clean.toLowerCase() !== 'unknown') return clean;
+    const lower = String(name || '').toLowerCase();
+    if (lower.includes('fortis') || lower.includes('heritage')) return 'Hitam';
+    if (lower.includes('#white') || lower.includes('putih')) return 'Putih';
+    if (lower.includes('#black') || lower.includes('hitam')) return 'Hitam';
+    if (lower.includes('#navy') || lower.includes('navy')) return 'Navy';
+    return '';
+};
+
 // Bentuk data dari backend -> bentuk yang dipakai komponen
 const fromApi = (p) => ({
     id: String(p.id),
@@ -7,7 +18,7 @@ const fromApi = (p) => ({
     name: p.name,
     batchName: p.batch_name,
     category: p.category || '',
-    color: p.color || '',
+    color: inferColorFromName(p.name, p.color),
     material: p.material || '',
     fit: p.fit || '',
     description: p.description || '',

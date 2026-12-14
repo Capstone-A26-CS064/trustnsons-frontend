@@ -1,10 +1,19 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Package } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
+import { useAuth } from '../../context/AuthContext';
 import { formatRupiah } from '../../utils/helpers';
 
 export default function OrdersPage() {
-    const { orders } = useOrders();
+    const { user } = useAuth();
+    const { customerOrders, getOrdersByUser, refreshCustomerOrders } = useOrders();
+
+    useEffect(() => {
+        refreshCustomerOrders();
+    }, [refreshCustomerOrders]);
+
+    const orders = user ? getOrdersByUser(user) : customerOrders;
 
     return (
         <div className="bg-white min-h-screen pt-32 pb-24 px-4 sm:px-6">

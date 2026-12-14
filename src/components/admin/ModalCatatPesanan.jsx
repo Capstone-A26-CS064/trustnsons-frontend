@@ -1,8 +1,37 @@
 import { useState } from 'react';
 import { X, ChevronDown, Minus, Plus, Trash2, Check } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
+import { getErrorMessage } from '../../utils/api';
+import { inferColorFromName } from '../../utils/productApi';
 import { formatRupiah } from '../../utils/helpers';
 import DraggableModal from '../common/DraggableModal';
+
+const COLOR_SUGGESTIONS = ['Hitam', 'Putih', 'Navy', 'Abu-abu', 'Cream'];
+
+const buildDefaultRows = (products = []) => {
+    const firstProd = products[0];
+    if (!firstProd) {
+        return [
+            { productId: '', size: '', color: '', qty: 1 },
+            { productId: '', size: '', color: '', qty: 0 },
+        ];
+    }
+    const firstSize =
+        (firstProd.sizes || ['S', 'M', 'L', 'XL']).find(
+            (s) => Number(firstProd.variants?.[s] || 0) > 0
+        ) ||
+        firstProd.sizes?.[0] ||
+        'S';
+    return [
+        {
+            productId: firstProd.id,
+            size: firstSize,
+            color: inferColorFromName(firstProd.name, firstProd.color),
+            qty: 1,
+        },
+        { productId: '', size: '', color: '', qty: 0 },
+    ];
+};
 
 export default function ModalCatatPesanan({ isOpen, onClose }) {
     const { products, createManualOrder } = useOrders();
@@ -11,28 +40,33 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
     const [whatsapp, setWhatsapp] = useState('');
     const [source, setSource] = useState('WhatsApp');
     const [isPaid, setIsPaid] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
 
-    const [rows, setRows] = useState([
-        {
-            productId: products[0]?.id || 'tns-essence-white',
-            size: 'S',
-            qty: 1,
-        },
-        {
-            productId: '',
-            size: '',
-            qty: 0,
-        },
-    ]);
+    const [rows, setRows] = useState(() => buildDefaultRows(products));
+
+    const handleClose = () => {
+        setError('');
+        setRows(buildDefaultRows(products));
+        onClose();
+    };
 
     const updateRow = (index, field, value) => {
         setRows((prev) =>
             prev.map((row, idx) => {
                 if (idx !== index) return row;
                 const updated = { ...row, [field]: value };
-                if (field === 'productId' && value && updated.qty === 0) {
-                    updated.qty = 1;
-                    updated.size = updated.size || 'S';
+                if (field === 'productId' && value) {
+                    const selectedProd = products.find((p) => p.id === value);
+                    const availSizes = selectedProd?.sizes || ['S', 'M', 'L', 'XL'];
+                    if (!availSizes.includes(updated.size)) {
+                        updated.size =
+                            availSizes.find((s) => Number(selectedProd?.variants?.[s] || 0) > 0) ||
+                            availSizes[0] ||
+                            'S';
+                    }
+                    updated.color = inferColorFromName(selectedProd?.name, selectedProd?.color);
+                    if (updated.qty === 0) updated.qty = 1;
                 }
                 return updated;
             })
@@ -52,7 +86,7 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
     };
 
     const addRow = () => {
-        setRows((prev) => [...prev, { productId: '', size: '', qty: 0 }]);
+        setRows((prev) => [...prev, { productId: '', size: '', color: '', qty: 0 }]);
     };
 
     const getRowSubtotal = (row) => {
@@ -63,43 +97,70 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
     const totalHarga = rows.reduce((sum, r) => sum + getRowSubtotal(r), 0);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        const validItems = rows
-            .filter((r) => r.productId && r.size && r.qty > 0)
+        if (saving) return;
+        setError('');
+
+        const activeRows = rows.filter((r) => r.productId && r.size && r.qty > 0);
+        const invalidColorRow = activeRows.find((r) => {
+            const c = String(r.color || '').trim();
+            return !c || c.toLowerCase() === 'unknown';
+        });
+        if (invalidColorRow) {
+            setError('Warna produk wajib diisi (tidak boleh kosong atau Unknown) pada setiap baris pesanan.');
+            return;
+        }
+
+        const validItems = activeRows
             .map((r) => {
                 const prod = products.find((p) => p.id === r.productId);
+                if (!prod) return null;
                 return {
                     id: prod.id,
+                    variantId: prod.variantIds?.[r.size] ?? null,
                     name: prod.name,
+                    batchName: prod.batchName || 'Batch 1',
+                    color: String(r.color).trim(),
                     image: prod.image,
                     size: r.size,
                     qty: r.qty,
                     price: prod.price,
                 };
+            })
+            .filter(Boolean);
+
+        if (!customerName.trim() || validItems.length === 0) {
+            setError('Lengkapi nama pelanggan dan minimal 1 produk dengan ukuran serta jumlah > 0.');
+            return;
+        }
+
+        setSaving(true);
+        try {
+            await createManualOrder({
+                customerName: customerName.trim(),
+                whatsapp: whatsapp.trim() || '-',
+                source,
+                isPaid,
+                items: validItems,
             });
 
-        if (!customerName.trim() || validItems.length === 0) return;
-
-        createManualOrder({
-            customerName: customerName.trim(),
-            whatsapp: whatsapp.trim() || '-',
-            source,
-            isPaid,
-            items: validItems,
-        });
-
-        setCustomerName('');
-        setWhatsapp('');
-        onClose();
+            setCustomerName('');
+            setWhatsapp('');
+            handleClose();
+        } catch (err) {
+            setError(err?.response ? getErrorMessage(err) : err?.message || getErrorMessage(err));
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
-        <DraggableModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-[769px]">
+        <DraggableModal isOpen={isOpen} onClose={handleClose} maxWidth="max-w-[769px]">
             {/* Tombol Tutup */}
             <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="absolute right-6 top-6 text-[#8C8E8D] hover:text-black cursor-pointer"
                 aria-label="Tutup"
             >
@@ -122,6 +183,11 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
             <hr className="border-black my-5" />
 
             <form onSubmit={handleSubmit} className="space-y-5">
+                {error && (
+                    <div className="rounded-[10px] bg-red-50 border border-red-200 px-4 py-2.5 text-xs font-poppins text-red-700">
+                        {error}
+                    </div>
+                )}
                 {/* Baris 1: Nama & WhatsApp */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -239,16 +305,38 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                         <select
                                             value={row.size}
                                             onChange={(e) => updateRow(index, 'size', e.target.value)}
-                                            className={`font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-3 pr-8 text-sm font-medium appearance-none focus:outline-none ${row.size ? 'text-black' : 'text-[#8C8E8D]'
+                                            className={`font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-2.5 pr-7 text-sm font-medium appearance-none focus:outline-none ${row.size ? 'text-black' : 'text-[#8C8E8D]'
                                                 }`}
                                         >
                                             <option value="">Ukuran</option>
-                                            <option value="S">S</option>
-                                            <option value="M">M</option>
-                                            <option value="L">L</option>
-                                            <option value="XL">XL</option>
+                                            {(
+                                                products.find((p) => p.id === row.productId)
+                                                    ?.sizes || ['S', 'M', 'L', 'XL']
+                                            ).map((sz) => {
+                                                const st = products.find(
+                                                    (p) => p.id === row.productId
+                                                )?.variants?.[sz];
+                                                return (
+                                                    <option key={sz} value={sz}>
+                                                        {st !== undefined ? `${sz} (${st})` : sz}
+                                                    </option>
+                                                );
+                                            })}
                                         </select>
-                                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black" />
+                                        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-black" />
+                                    </div>
+
+                                    {/* Input/Pilih Warna (Wajib) */}
+                                    <div className="w-[115px]">
+                                        <input
+                                            type="text"
+                                            list="tns-color-suggestions"
+                                            required={Boolean(row.productId && row.qty > 0)}
+                                            value={row.color || ''}
+                                            onChange={(e) => updateRow(index, 'color', e.target.value)}
+                                            placeholder="Warna*"
+                                            className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-3 text-sm font-medium text-black placeholder:text-[#8C8E8D] focus:outline-none focus:border-[#141937]"
+                                        />
                                     </div>
 
                                     {/* Stepper Qty */}
@@ -288,6 +376,12 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                             );
                         })}
 
+                        <datalist id="tns-color-suggestions">
+                            {COLOR_SUGGESTIONS.map((c) => (
+                                <option key={c} value={c} />
+                            ))}
+                        </datalist>
+
                         <button
                             type="button"
                             onClick={addRow}
@@ -320,16 +414,17 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                 <div className="flex items-center justify-end gap-2.5 pt-2">
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={handleClose}
                         className="font-poppins px-5 py-2 rounded-full border border-[#121934] text-[#121934] text-sm font-medium hover:bg-[#121934]/5 transition-colors cursor-pointer"
                     >
                         Batal
                     </button>
                     <button
                         type="submit"
-                        className="font-poppins px-6 py-2 rounded-full bg-[#121934] text-white text-sm font-medium hover:opacity-90 transition-opacity cursor-pointer"
+                        disabled={saving}
+                        className="font-poppins px-6 py-2 rounded-full bg-[#121934] text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
                     >
-                        Simpan Pesanan
+                        {saving ? 'Menyimpan...' : 'Simpan Pesanan'}
                     </button>
                 </div>
             </form>

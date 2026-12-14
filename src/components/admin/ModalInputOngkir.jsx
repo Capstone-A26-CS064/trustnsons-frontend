@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { X, ChevronDown, Info } from 'lucide-react';
+import { getErrorMessage } from '../../utils/api';
 import { formatRupiah } from '../../utils/helpers';
 import DraggableModal from '../common/DraggableModal';
 
 export default function ModalInputOngkir({ order, onClose, onSave }) {
+    const [saving, setSaving] = useState(false);
     const [courier, setCourier] = useState(order?.courier || 'J&T Express');
     const [shippingCost, setShippingCost] = useState(
         order?.shippingCost !== null && order?.shippingCost !== undefined
@@ -33,26 +35,34 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
     const numericOngkir = Number(shippingCost) || 0;
     const totalAkhir = subtotal + numericOngkir;
 
-    const handleSave = (sendWa = false) => {
-        onSave(order.id, {
-            courier,
-            shippingCost: numericOngkir,
-            status: 'Menunggu Bayar',
-        });
+    const handleSave = async (sendWa = false) => {
+        if (saving) return;
+        setSaving(true);
+        try {
+            await onSave(order.id, {
+                courier,
+                shippingCost: numericOngkir,
+                status: 'Menunggu Bayar',
+            });
 
-        if (sendWa) {
-            const phone = (order.customer?.phone || '6281234567890').replace(/^0/, '62');
-            const msg = encodeURIComponent(
-                `Halo ${order.customer?.name || 'Pelanggan'}, rincian pesanan *${order.id}* Trust & Sons:\n` +
-                `• Subtotal (${totalItems} item): ${formatRupiah(subtotal)}\n` +
-                `• Ongkos Kirim (${courier}): ${formatRupiah(numericOngkir)}\n` +
-                `• *Total Akhir: ${formatRupiah(totalAkhir)}*\n\n` +
-                `Silakan lakukan pembayaran agar pesanan segera kami proses.`
-            );
-            window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+            if (sendWa) {
+                const phone = (order.customer?.phone || '6281234567890').replace(/^0/, '62');
+                const msg = encodeURIComponent(
+                    `Halo ${order.customer?.name || 'Pelanggan'}, rincian pesanan *${order.id}* Trust & Sons:\n` +
+                    `• Subtotal (${totalItems} item): ${formatRupiah(subtotal)}\n` +
+                    `• Ongkos Kirim (${courier}): ${formatRupiah(numericOngkir)}\n` +
+                    `• *Total Akhir: ${formatRupiah(totalAkhir)}*\n\n` +
+                    `Silakan lakukan pembayaran agar pesanan segera kami proses.`
+                );
+                window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+            }
+
+            onClose();
+        } catch (err) {
+            alert(getErrorMessage(err));
+        } finally {
+            setSaving(false);
         }
-
-        onClose();
     };
 
     return (

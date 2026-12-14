@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
     Plus,
     Search,
@@ -11,6 +11,7 @@ import {
     CreditCard,
 } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
+import { getErrorMessage } from '../../utils/api';
 import { formatRupiah } from '../../utils/helpers';
 import ModalCatatPesanan from '../../components/admin/ModalCatatPesanan';
 import ModalInputOngkir from '../../components/admin/ModalInputOngkir';
@@ -25,12 +26,16 @@ const STATUS_BADGE_STYLES = {
 };
 
 export default function OrdersPage() {
-    const { orders, updateOrder, confirmOrderPayment } = useOrders();
+    const { orders, refreshOrders, updateOrder, confirmOrderPayment } = useOrders();
+
+    useEffect(() => {
+        refreshOrders();
+    }, [refreshOrders]);
 
     const [statusFilter, setStatusFilter] = useState('Semua');
     const [sourceFilter, setSourceFilter] = useState('Semua Sumber');
     const [searchQuery, setSearchQuery] = useState('');
-    const [expandedRow, setExpandedRow] = useState('#TNS-001');
+    const [expandedRow, setExpandedRow] = useState(null);
 
     const [showCatatModal, setShowCatatModal] = useState(false);
     const [selectedOrderForOngkir, setSelectedOrderForOngkir] = useState(null);
@@ -59,10 +64,30 @@ export default function OrdersPage() {
         return matchStatus && matchSource && matchSearch;
     });
 
-    const handleInputResi = (orderId) => {
+    const handleInputResi = async (orderId) => {
         const resi = window.prompt(`Masukkan nomor resi pengiriman untuk ${orderId}:`);
         if (resi && resi.trim()) {
-            updateOrder(orderId, { trackingNumber: resi.trim(), status: 'Dikirim' });
+            try {
+                await updateOrder(orderId, { trackingNumber: resi.trim(), status: 'Dikirim' });
+            } catch (error) {
+                alert(getErrorMessage(error));
+            }
+        }
+    };
+
+    const handleMarkCompleted = async (orderId) => {
+        try {
+            await updateOrder(orderId, { status: 'Selesai' });
+        } catch (error) {
+            alert(getErrorMessage(error));
+        }
+    };
+
+    const handleConfirmPayment = async (orderId) => {
+        try {
+            await confirmOrderPayment(orderId);
+        } catch (error) {
+            alert(getErrorMessage(error));
         }
     };
 
@@ -268,7 +293,7 @@ export default function OrdersPage() {
                                                 {order.status === 'Dikirim' && (
                                                     <button
                                                         type="button"
-                                                        onClick={() => updateOrder(order.id, { status: 'Selesai' })}
+                                                        onClick={() => handleMarkCompleted(order.id)}
                                                         className="font-poppins w-[112px] py-1 px-2 border border-black bg-white text-[#10162E] text-[9px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap hover:bg-[#10162E] hover:text-white transition-colors cursor-pointer"
                                                     >
                                                         <span>Tandai Selesai</span>
@@ -279,7 +304,7 @@ export default function OrdersPage() {
                                                 {order.status === 'Menunggu Bayar' && (
                                                     <button
                                                         type="button"
-                                                        onClick={() => confirmOrderPayment(order.id)}
+                                                        onClick={() => handleConfirmPayment(order.id)}
                                                         className="font-poppins w-[112px] py-1 px-1.5 border border-black bg-white text-[#10162E] text-[9px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap hover:bg-[#10162E] hover:text-white transition-colors cursor-pointer"
                                                     >
                                                         <span>Konfirmasi Bayar</span>
@@ -312,12 +337,17 @@ export default function OrdersPage() {
                                                                 key={`${order.id}-detail-${idx}`}
                                                                 className="flex items-center justify-between text-[9.5px] text-[#090F15]"
                                                             >
-                                                                <div className="flex items-center gap-2">
+                                                                <div className="flex items-center gap-2 flex-wrap">
                                                                     <span className="font-medium">{item.name}</span>
                                                                     <span>•</span>
                                                                     <span>{item.size}</span>
                                                                     <span>•</span>
                                                                     <span>x{item.qty}</span>
+                                                                    {item.batchName && (
+                                                                        <span className="px-1.5 py-0.5 rounded bg-white text-[8px] font-medium text-[#141937]">
+                                                                            {item.batchName}
+                                                                        </span>
+                                                                    )}
                                                                 </div>
                                                                 <span className="text-[10.5px]">
                                                                     {formatRupiah(item.price * item.qty)},00
@@ -347,10 +377,12 @@ export default function OrdersPage() {
             </div>
 
             {/* Modal Catat Pesanan Baru */}
-            <ModalCatatPesanan
-                isOpen={showCatatModal}
-                onClose={() => setShowCatatModal(false)}
-            />
+            {showCatatModal && (
+                <ModalCatatPesanan
+                    isOpen={showCatatModal}
+                    onClose={() => setShowCatatModal(false)}
+                />
+            )}
 
             {/* Modal Input Ongkos Kirim */}
             <ModalInputOngkir

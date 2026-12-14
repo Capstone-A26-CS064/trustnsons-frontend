@@ -5,6 +5,8 @@ import LocationPickerMap from '../../components/common/LocationPickerMap';
 import { useCart } from '../../context/CartContext';
 import { useOrders } from '../../context/OrderContext';
 import { useAuth } from '../../context/AuthContext';
+import { getErrorMessage } from '../../utils/api';
+import { inferColorFromName } from '../../utils/productApi';
 import { formatRupiah } from '../../utils/helpers';
 
 const REGION_DATA = {
@@ -71,6 +73,7 @@ const REGION_COORDS = {
 
 const DEFAULT_COORDS = { lat: -0.4892, lng: 117.1365 };
 const PAYMENT_METHODS = ['QRIS', 'E-Wallet', 'Transfer Bank'];
+const COLOR_CHOICES = ['Hitam', 'Putih', 'Navy', 'Abu-abu', 'Cream'];
 
 function WhatsAppIcon({ className = 'w-6 h-6' }) {
     return (
@@ -82,7 +85,7 @@ function WhatsAppIcon({ className = 'w-6 h-6' }) {
 
 export default function CheckoutPage() {
     const { cart, totalItems, subtotal, clearCart } = useCart();
-    const { createOrder } = useOrders();
+    const { allProducts, createOrder } = useOrders();
     const { user } = useAuth();
     const navigate = useNavigate();
 
@@ -102,6 +105,19 @@ export default function CheckoutPage() {
 
     const [error, setError] = useState('');
     const [gpsStatus, setGpsStatus] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [colorOverrides, setColorOverrides] = useState({});
+
+    const resolveItemColor = (item) => {
+        const key = `${item.id}-${item.size}`;
+        if (colorOverrides[key]) return colorOverrides[key];
+        const matchedProd = allProducts.find((p) => String(p.id) === String(item.id));
+        return (
+            inferColorFromName(item.name, item.color) ||
+            inferColorFromName(matchedProd?.name, matchedProd?.color) ||
+            ''
+        );
+    };
 
     if (cart.length === 0) {
         return (
@@ -190,8 +206,9 @@ export default function CheckoutPage() {
         );
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitting) return;
         setError('');
 
         if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
@@ -199,39 +216,61 @@ export default function CheckoutPage() {
             return;
         }
 
+        const missingColorItem = cart.find((item) => {
+            const c = resolveItemColor(item).trim();
+            return !c || c.toLowerCase() === 'unknown';
+        });
+        if (missingColorItem) {
+            setError(`Mohon pilih warna untuk produk "${missingColorItem.name}" sebelum memesan.`);
+            return;
+        }
+
         const mapsUrl = `https://maps.google.com/?q=${form.lat},${form.lng}`;
         const fullAddress = `${form.address.trim()}, Kec. ${form.district}, ${form.city}, ${form.province}${form.postalCode ? ` ${form.postalCode}` : ''
             }`;
 
-        const newOrder = createOrder({
-            userId: user?.id,
-            customer: {
-                name: form.name.trim(),
-                phone: form.phone.trim(),
-                province: form.province,
-                city: form.city,
-                district: form.district,
-                postalCode: form.postalCode.trim(),
-                address: fullAddress,
-                mapsUrl,
-                notes: form.notes.trim(),
-            },
-            paymentMethod: form.paymentMethod,
-            items: cart.map((item) => ({
-                id: item.id,
-                name: item.name,
-                image: item.image,
-                size: item.size,
-                qty: item.qty,
-                price: item.price,
-            })),
-        });
+        setSubmitting(true);
+        let newOrder;
+        try {
+            newOrder = await createOrder({
+                userId: user?.id,
+                customer: {
+                    name: form.name.trim(),
+                    phone: form.phone.trim(),
+                    province: form.province,
+                    city: form.city,
+                    district: form.district,
+                    postalCode: form.postalCode.trim(),
+                    address: fullAddress,
+                    mapsUrl,
+                    notes: form.notes.trim(),
+                },
+                paymentMethod: form.paymentMethod,
+                items: cart.map((item) => ({
+                    id: item.id,
+                    variantId: item.variantId,
+                    name: item.name,
+                    batchName: item.batchName,
+                    color: resolveItemColor(item).trim(),
+                    image: item.image,
+                    size: item.size,
+                    qty: item.qty,
+                    price: item.price,
+                })),
+            });
+        } catch (err) {
+            setError(err?.response ? getErrorMessage(err) : err?.message || getErrorMessage(err));
+            setSubmitting(false);
+            return;
+        } finally {
+            setSubmitting(false);
+        }
 
         const adminWa = import.meta.env.VITE_ADMIN_WA || '6281234567890';
         const itemLines = cart
             .map(
                 (item) =>
-                    `• ${item.name} (Size ${item.size}) x${item.qty} = ${formatRupiah(
+                    `• ${item.name} (${resolveItemColor(item)}, Size ${item.size}) x${item.qty} = ${formatRupiah(
                         item.price * item.qty
                     )}`
             )
@@ -505,37 +544,62 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
 
                         {/* Daftar Produk */}
                         <div className="space-y-4">
-                            {cart.map((item) => (
-                                <div
-                                    key={`${item.id}-${item.size}`}
-                                    className="flex items-center justify-between gap-3"
-                                >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-[76px] h-[76px] rounded-lg bg-[#F5F5F4] overflow-hidden shrink-0">
-                                            <img
-                                                src={item.image}
-                                                alt={item.name}
-                                                className="w-full h-full object-cover"
-                                            />
+                            {cart.map((item) => {
+                                const itemKey = `${item.id}-${item.size}`;
+                                const resolvedColor = resolveItemColor(item);
+                                return (
+                                    <div
+                                        key={itemKey}
+                                        className="flex items-center justify-between gap-3"
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="w-[76px] h-[76px] rounded-lg bg-[#F5F5F4] overflow-hidden shrink-0">
+                                                <img
+                                                    src={item.image}
+                                                    alt={item.name}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            </div>
+                                            <div className="space-y-1 min-w-0">
+                                                <p className="text-[14px] font-extrabold text-[#090F15] leading-snug truncate">
+                                                    {item.name}
+                                                </p>
+                                                <p className="text-[11px] font-light text-[#090F15]">
+                                                    Ukuran: {item.size}
+                                                    {resolvedColor ? ` • Warna: ${resolvedColor}` : ''}
+                                                </p>
+                                                {!resolvedColor && (
+                                                    <select
+                                                        required
+                                                        value={colorOverrides[itemKey] || ''}
+                                                        onChange={(e) =>
+                                                            setColorOverrides((prev) => ({
+                                                                ...prev,
+                                                                [itemKey]: e.target.value,
+                                                            }))
+                                                        }
+                                                        className="mt-1 h-[28px] rounded-full border border-[#141937] px-2.5 text-[11px] font-poppins text-[#090F15] bg-white"
+                                                    >
+                                                        <option value="">Pilih Warna*</option>
+                                                        {COLOR_CHOICES.map((c) => (
+                                                            <option key={c} value={c}>
+                                                                {c}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                )}
+                                                <p className="text-[11px] text-[#8C8E8D]">
+                                                    Jumlah: {item.qty}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div className="space-y-1 min-w-0">
-                                            <p className="text-[14px] font-extrabold text-[#090F15] leading-snug truncate">
-                                                {item.name}
-                                            </p>
-                                            <p className="text-[11px] font-light text-[#090F15]">
-                                                Ukuran: {item.size}
-                                            </p>
-                                            <p className="text-[11px] text-[#8C8E8D]">
-                                                Jumlah: {item.qty}
-                                            </p>
-                                        </div>
-                                    </div>
 
-                                    <p className="text-[15px] font-light text-[#090F15] shrink-0">
-                                        {formatRupiah(item.price * item.qty)}
-                                    </p>
-                                </div>
-                            ))}
+                                        <p className="text-[15px] font-light text-[#090F15] shrink-0">
+                                            {formatRupiah(item.price * item.qty)}
+                                        </p>
+                                    </div>
+                                );
+                            })}
                         </div>
 
                         <hr className="border-t border-black" />
@@ -567,10 +631,13 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             {/* Tombol Kirim Pesanan ke WhatsApp */}
                             <button
                                 type="submit"
-                                className="w-full h-[60px] rounded-[10px] bg-[#141937] text-white text-[16px] sm:text-[17px] font-bold flex items-center justify-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
+                                disabled={submitting}
+                                className="w-full h-[60px] rounded-[10px] bg-[#141937] text-white text-[16px] sm:text-[17px] font-bold flex items-center justify-center gap-2.5 hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
                             >
                                 <WhatsAppIcon className="w-6 h-6 shrink-0" />
-                                <span>Kirim Pesanan ke WhatsApp</span>
+                                <span>
+                                    {submitting ? 'Menyimpan Pesanan...' : 'Kirim Pesanan ke WhatsApp'}
+                                </span>
                             </button>
                         </div>
                     </div>

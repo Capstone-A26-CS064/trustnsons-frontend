@@ -15,8 +15,10 @@ import { useCart } from '../../context/CartContext';
 import { useOrders } from '../../context/OrderContext';
 import { useAuth } from '../../context/AuthContext';
 import { getSizeChartByProduct } from '../../data/mockData';
+import { inferColorFromName } from '../../utils/productApi';
 
 const FLIP_THRESHOLD = 35;
+const COLOR_OPTIONS = ['Hitam', 'Putih', 'Navy', 'Abu-abu', 'Cream'];
 
 export default function ProductDetailPage() {
     const { id } = useParams();
@@ -29,6 +31,7 @@ export default function ProductDetailPage() {
     const product = products.find((p) => String(p.id) === String(id));
 
     const [selectedSize, setSelectedSize] = useState('');
+    const [fallbackColor, setFallbackColor] = useState('Hitam');
     const [qty, setQty] = useState(1);
     const [addedToast, setAddedToast] = useState(false);
     const [isAiOpen, setIsAiOpen] = useState(false);
@@ -87,6 +90,8 @@ export default function ProductDetailPage() {
     const frontImg = product.image || product.images?.[0] || '';
     const backImg = product.backImage || product.images?.[1] || frontImg;
     const formattedPrice = `Rp ${Number(product.price || 0).toLocaleString('id-ID')}`;
+    const productColor = inferColorFromName(product.name, product.color);
+    const activeColor = productColor || fallbackColor;
 
     const activeSlide = Math.abs(Math.round(rotation / 180)) % 2;
     const dragAngle = (dragOffset / 200) * 180;
@@ -140,8 +145,8 @@ export default function ProductDetailPage() {
             });
             return;
         }
-        if (!selectedSize || maxStock === 0 || qty < 1) return;
-        addToCart(product, selectedSize, qty);
+        if (!selectedSize || !activeColor || maxStock === 0 || qty < 1) return;
+        addToCart({ ...product, color: activeColor }, selectedSize, qty);
         setAddedToast(true);
         setTimeout(() => setAddedToast(false), 2500);
     };
@@ -275,6 +280,36 @@ export default function ProductDetailPage() {
                             <p className="mt-4 text-2xl sm:text-[29px] font-light leading-none tracking-[-0.3px] text-[#090F15]">
                                 {formattedPrice}
                             </p>
+                            {productColor ? (
+                                <p className="mt-3 text-xs sm:text-[13.5px] font-poppins text-[#8C8E8D]">
+                                    Warna:{' '}
+                                    <span className="font-semibold text-[#131836]">
+                                        {productColor}
+                                    </span>
+                                </p>
+                            ) : (
+                                <div className="mt-4">
+                                    <span className="block text-xs font-poppins font-bold text-[#1E1E1E] mb-2">
+                                        Pilih Warna*
+                                    </span>
+                                    <div className="flex flex-wrap gap-2">
+                                        {COLOR_OPTIONS.map((c) => (
+                                            <button
+                                                key={c}
+                                                type="button"
+                                                onClick={() => setFallbackColor(c)}
+                                                className={`px-3.5 py-1.5 rounded-full text-xs font-poppins font-medium border transition-colors cursor-pointer ${
+                                                    fallbackColor === c
+                                                        ? 'bg-[#131836] text-white border-[#131836]'
+                                                        : 'bg-white text-[#131836] border-[#D3D1CE] hover:border-[#131836]'
+                                                }`}
+                                            >
+                                                {c}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Header Pilih Ukuran + Size Guide + AI Size Advisor */}

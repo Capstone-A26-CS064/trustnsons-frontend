@@ -51,6 +51,9 @@ export function CartProvider({ children }) {
                     ...updated[existingIndex],
                     qty: Math.min(updated[existingIndex].qty + qty, maxStock),
                     maxStock,
+                    batchName: product.batchName || updated[existingIndex].batchName || 'Batch 1',
+                    color: product.color || updated[existingIndex].color || '',
+                    variantId: product.variantIds?.[size] ?? updated[existingIndex].variantId ?? null,
                 };
                 return updated;
             }
@@ -62,6 +65,9 @@ export function CartProvider({ children }) {
                     name: product.name,
                     price: product.price,
                     image: product.image,
+                    batchName: product.batchName || 'Batch 1',
+                    color: product.color || '',
+                    variantId: product.variantIds?.[size] ?? null,
                     size,
                     qty: Math.min(qty, maxStock),
                     maxStock,
