@@ -10,6 +10,12 @@ import {
 } from '../../utils/homeMediaStorage';
 import BrandLogo from '../../components/common/BrandLogo';
 
+const ORDER_STEPS = [
+    '01. Pilih Produk',
+    '02. Isi Form Pemesanan & Kirim ke WA',
+    '03. Bayar & Tunggu Konfirmasi Admin',
+];
+
 function InstagramIcon({ className = 'w-6 h-6' }) {
     return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
@@ -224,9 +230,9 @@ export default function HomePage() {
                 </div>
             </section>
 
-            {/* 2. GALERI LOOKBOOK AUTO-SCROLL KE KANAN + BANNER QUOTE SLIDE */}
+            {/* 2. GALERI LOOKBOOK + HOW TO ORDER MARQUEE + BANNER QUOTE SLIDE */}
             <section className="pb-16">
-                {/* Track Marquee Berjalan Otomatis ke Kanan */}
+                {/* Track Marquee Foto Berjalan Otomatis ke Kanan */}
                 <div className="w-full overflow-hidden py-2">
                     <div className="animate-marquee-right">
                         {/* Set 1 */}
@@ -265,8 +271,41 @@ export default function HomePage() {
                     </div>
                 </div>
 
-                {/* Banner Tengah: Crafted for Everyday (TRANSISI SLIDE KE SAMPING) */}
-                <div className="relative mt-16 w-full h-[240px] sm:h-[307px] bg-neutral-900 overflow-hidden">
+                {/* HOW TO ORDER (Naik di bawah Galeri + Marquee berjalan ke samping) */}
+                <div className="pt-16 pb-20 sm:pt-20 sm:pb-28 bg-white">
+                    <div className="max-w-[1212px] mx-auto px-6 text-center">
+                        <h2 className="font-poppins text-[24px] sm:text-[28.7px] font-bold text-[#090F15] leading-[43px] uppercase">
+                            HOW TO ORDER?
+                        </h2>
+                    </div>
+
+                    <div className="mt-12 sm:mt-16 w-full overflow-hidden py-2">
+                        <div
+                            className="animate-marquee-right"
+                            style={{ animationDuration: '28s', animationDirection: 'reverse' }}
+                        >
+                            {/* Set 1 */}
+                            <div className="flex items-center gap-16 sm:gap-28 lg:gap-[200px] pr-16 sm:pr-28 lg:pr-[200px] shrink-0 font-poppins text-[14px] sm:text-[15px] font-normal text-black whitespace-nowrap">
+                                {[...ORDER_STEPS, ...ORDER_STEPS].map((step, idx) => (
+                                    <p key={`order-step-1-${idx}`}>{step}</p>
+                                ))}
+                            </div>
+
+                            {/* Set 2 (Duplikat untuk loop mulus) */}
+                            <div
+                                className="flex items-center gap-16 sm:gap-28 lg:gap-[200px] pr-16 sm:pr-28 lg:pr-[200px] shrink-0 font-poppins text-[14px] sm:text-[15px] font-normal text-black whitespace-nowrap"
+                                aria-hidden="true"
+                            >
+                                {[...ORDER_STEPS, ...ORDER_STEPS].map((step, idx) => (
+                                    <p key={`order-step-2-${idx}`}>{step}</p>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Banner Tengah: NEW COLLECTION (TRANSISI SLIDE KE SAMPING) */}
+                <div className="relative w-full h-[240px] sm:h-[307px] bg-neutral-900 overflow-hidden">
                     <div
                         className={`flex h-full w-full ${quoteAnimate ? 'transition-transform duration-700 ease-in-out' : ''
                             }`}
@@ -360,8 +399,8 @@ export default function HomePage() {
                     </div>
                 </div>
 
-                {/* Tombol View All Collection (Kotak Garis Hitam) */}
-                <div className="pt-16 pb-8 flex justify-center px-6">
+                {/* Tombol Lihat Semua Produk (Kotak Garis Hitam) */}
+                <div className="pt-16 pb-20 flex justify-center px-6">
                     <Link
                         to="/katalog"
                         className="inline-flex items-center justify-center gap-2 min-w-[255px] h-[45px] px-5 border border-black text-[20px] sm:text-[21.5px] font-normal text-[#090F15] hover:bg-black hover:text-white transition-colors"
@@ -369,21 +408,6 @@ export default function HomePage() {
                         <span>Lihat Semua Produk</span>
                         <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
                     </Link>
-                </div>
-            </section>
-
-            {/* 5. HOW TO ORDER */}
-            <section className="py-16 px-6">
-                <div className="max-w-[1212px] mx-auto">
-                    <h2 className="font-poppins text-[26px] sm:text-[28.7px] font-bold text-[#090F15] leading-[43px]">
-                        How to Order
-                    </h2>
-
-                    <div className="mt-5 flex flex-col md:flex-row md:items-center justify-between gap-4 font-poppins text-[15px] font-normal text-black">
-                        <p>01. Pilih Produk</p>
-                        <p>02. Isi Form Pemesanan &amp; Kirim ke WA</p>
-                        <p>03. Bayar &amp; Tunggu Konfirmasi Admin</p>
-                    </div>
                 </div>
             </section>
         </div>
