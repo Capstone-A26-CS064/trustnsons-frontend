@@ -35,7 +35,6 @@ export default function AdminLayout() {
 
     const renderSidebarContent = (isMobile = false) => (
         <div className="flex flex-col justify-between h-full py-8 px-5 bg-white overflow-y-auto">
-            {/* Atas: Logo + ADMIN badge + Tombol Garis 3 + Menu */}
             <div className="space-y-8">
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -94,7 +93,6 @@ export default function AdminLayout() {
                 </nav>
             </div>
 
-            {/* Bawah: Keluar, Divider, Admin T&S */}
             <div className="space-y-3.5 pt-6">
                 <button
                     type="button"
@@ -117,7 +115,6 @@ export default function AdminLayout() {
 
     return (
         <div className="min-h-screen flex relative bg-[#E1E1D9]">
-            {/* Latar Foto Toko dengan Overlay #E1E1D9 80% */}
             <img
                 src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=80"
                 alt="Store Background"
@@ -125,7 +122,6 @@ export default function AdminLayout() {
             />
             <div className="fixed inset-0 bg-[#E1E1D9]/80 pointer-events-none" />
 
-            {/* Sidebar Desktop Fixed Full-Height */}
             <aside
                 className={`hidden lg:block fixed top-0 left-0 h-screen w-[248px] z-30 shadow-xs transition-transform duration-300 ease-in-out ${desktopOpen ? 'translate-x-0' : '-translate-x-full'
                     }`}
@@ -133,7 +129,6 @@ export default function AdminLayout() {
                 {renderSidebarContent(false)}
             </aside>
 
-            {/* Drawer Sidebar Mobile */}
             {mobileOpen && (
                 <div className="fixed inset-0 z-50 lg:hidden flex">
                     <div
@@ -146,12 +141,10 @@ export default function AdminLayout() {
                 </div>
             )}
 
-            {/* Area Konten Utama */}
             <div
                 className={`relative z-10 flex-1 min-w-0 flex flex-col transition-[padding] duration-300 ease-in-out ${desktopOpen ? 'lg:pl-[248px]' : 'lg:pl-0'
                     }`}
             >
-                {/* Topbar Mobile */}
                 <div className="lg:hidden bg-white px-4 py-3 flex items-center justify-between border-b border-black/10">
                     <button
                         type="button"
@@ -171,7 +164,6 @@ export default function AdminLayout() {
                 </div>
 
                 <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-7 py-8 lg:py-10 transition-all duration-300">
-                    {/* Tombol Garis 3 untuk memunculkan lagi sidebar saat sedang disembunyikan */}
                     {!desktopOpen && (
                         <div className="hidden lg:block mb-5">
                             <button

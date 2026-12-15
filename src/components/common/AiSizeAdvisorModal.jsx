@@ -8,7 +8,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
     const [loading, setLoading] = useState(false);
     const [recommendedSize, setRecommendedSize] = useState('');
 
-    // State & ref untuk fitur geser jendela (drag)
     const [position, setPosition] = useState({ x: 0, y: 0 });
     const [isDragging, setIsDragging] = useState(false);
 
@@ -17,7 +16,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
     const boundsRef = useRef({ maxX: 0, maxY: 0 });
     const backdropPointerDownRef = useRef(false);
 
-    // Reset posisi ke tengah setiap kali modal dibuka kembali
     useEffect(() => {
         if (isOpen) {
             setPosition({ x: 0, y: 0 });
@@ -29,7 +27,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
 
     const handleDragStart = (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        // Jangan mulai drag kalau user klik input, tombol, atau label
         if (e.target.closest('button, input, textarea, select, a, label')) return;
 
         const rect = modalRef.current?.getBoundingClientRect();
@@ -134,7 +131,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                 className={`w-full max-w-[518px] bg-white rounded-[20px] shadow-[0_20px_50px_#8C8E8D] p-5 sm:p-6 relative ${isDragging ? 'cursor-grabbing select-none' : ''
                     }`}
             >
-                {/* Indikator Handle Geser Minimalis */}
                 <div
                     style={{ touchAction: 'none' }}
                     title="Tahan dan geser untuk memindahkan jendela"
@@ -143,7 +139,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     <span className="w-10 h-1 rounded-full bg-[#D9D9D9]" />
                 </div>
 
-                {/* Tombol Close */}
                 <button
                     type="button"
                     onClick={handleClose}
@@ -153,7 +148,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     <X className="w-4 h-4" />
                 </button>
 
-                {/* Header: Area Utama untuk Geser Jendela */}
                 <div
                     style={{ touchAction: 'none' }}
                     className="flex items-start gap-3 pr-5 cursor-grab active:cursor-grabbing select-none"
@@ -171,10 +165,8 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     </div>
                 </div>
 
-                {/* Garis Pemisah Hitam */}
                 <hr className="border-t border-black my-4" />
 
-                {/* Form Tinggi & Berat Badan */}
                 <form onSubmit={handlePredict} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -211,7 +203,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                         </div>
                     )}
 
-                    {/* Tombol Cek Rekomendasi (#718495) */}
                     <button
                         type="submit"
                         disabled={loading}
@@ -222,7 +213,6 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     </button>
                 </form>
 
-                {/* Hasil Rekomendasi */}
                 {recommendedSize && (
                     <div className="mt-5">
                         <hr className="border-t border-[#8C8E8D] mb-4" />

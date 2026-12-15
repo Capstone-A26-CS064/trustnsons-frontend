@@ -49,7 +49,6 @@ export default function HomeMediaPage() {
     const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
     const [isDirty, setIsDirty] = useState(false);
 
-    // Live preview state untuk Hero (Fade) & Banner Tengah (Slide)
     const [heroPreviewIdx, setHeroPreviewIdx] = useState(0);
     const [quotePreviewSlide, setQuotePreviewSlide] = useState(0);
     const [quotePreviewAnim, setQuotePreviewAnim] = useState(true);
@@ -58,7 +57,6 @@ export default function HomeMediaPage() {
     const addQuoteInputRef = useRef(null);
     const addLookbookInputRef = useRef(null);
 
-    // Live preview Hero (Crossfade)
     useEffect(() => {
         setHeroPreviewIdx(0);
         if (media.heroImages.length <= 1) return;
@@ -68,7 +66,6 @@ export default function HomeMediaPage() {
         return () => clearInterval(timer);
     }, [media.heroImages.length, media.heroInterval]);
 
-    // Live preview Banner Tengah (Slide ke samping)
     useEffect(() => {
         setQuotePreviewAnim(false);
         setQuotePreviewSlide(0);
@@ -97,7 +94,6 @@ export default function HomeMediaPage() {
         }, 3500);
     };
 
-    // Helper generik untuk daftar foto (heroImages, quoteImages, lookbookImages)
     const handleAddToList = async (listKey, maxWidth, e) => {
         const files = Array.from(e.target.files || []);
         e.target.value = '';
@@ -158,7 +154,6 @@ export default function HomeMediaPage() {
         setIsDirty(true);
     };
 
-    // Upload 1 foto untuk tekstur Best Seller / New Arrivals
     const handleUploadBg = async (slotKey, e) => {
         const file = e.target.files?.[0];
         e.target.value = '';
@@ -214,7 +209,6 @@ export default function HomeMediaPage() {
 
     return (
         <div className="space-y-6">
-            {/* Header Halaman */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="font-poppins">
                     <h1 className="text-3xl sm:text-[34px] font-medium text-black leading-tight">
@@ -256,7 +250,6 @@ export default function HomeMediaPage() {
                 </div>
             </div>
 
-            {/* Notifikasi Sukses / Error */}
             {statusMsg.text && (
                 <div
                     className={`font-poppins rounded-[14px] px-4 py-3 text-sm font-medium flex items-center gap-2 ${statusMsg.type === 'error'
@@ -269,9 +262,6 @@ export default function HomeMediaPage() {
                 </div>
             )}
 
-            {/* ========================================================= */}
-            {/* SEKSI 1: HERO BANNER UTAMA (CROSSFADE HALUS) */}
-            {/* ========================================================= */}
             <section className="bg-white rounded-[20px] p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E1E1D9] pb-3.5">
                     <div className="font-poppins">
@@ -321,7 +311,6 @@ export default function HomeMediaPage() {
                     </div>
                 </div>
 
-                {/* Live Preview Crossfade Hero */}
                 <div className="relative h-[190px] sm:h-[220px] w-full rounded-[15px] overflow-hidden bg-neutral-900">
                     {media.heroImages.map((src, idx) => (
                         <img
@@ -342,7 +331,6 @@ export default function HomeMediaPage() {
                     </div>
                 </div>
 
-                {/* Grid Daftar Foto Hero */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {media.heroImages.map((src, idx) => (
                         <div
@@ -403,9 +391,6 @@ export default function HomeMediaPage() {
                 </div>
             </section>
 
-            {/* ========================================================= */}
-            {/* SEKSI 2: BANNER TENGAH (SLIDE KE SAMPING) */}
-            {/* ========================================================= */}
             <section className="bg-white rounded-[20px] p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E1E1D9] pb-3.5">
                     <div className="font-poppins">
@@ -455,7 +440,6 @@ export default function HomeMediaPage() {
                     </div>
                 </div>
 
-                {/* Live Preview Slide ke Samping */}
                 <div className="relative h-[160px] sm:h-[185px] w-full rounded-[15px] overflow-hidden bg-neutral-900">
                     <div
                         className={`flex h-full w-full ${quotePreviewAnim ? 'transition-transform duration-700 ease-in-out' : ''
@@ -484,7 +468,6 @@ export default function HomeMediaPage() {
                     </div>
                 </div>
 
-                {/* Grid Daftar Foto Banner Tengah */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {media.quoteImages.map((src, idx) => (
                         <div
@@ -545,9 +528,6 @@ export default function HomeMediaPage() {
                 </div>
             </section>
 
-            {/* ========================================================= */}
-            {/* SEKSI 3: BACKGROUND TEKSTUR BEST SELLER & NEW ARRIVALS */}
-            {/* ========================================================= */}
             <section className="bg-white rounded-[20px] p-5 sm:p-6 space-y-5">
                 <div className="border-b border-[#E1E1D9] pb-3.5 font-poppins">
                     <h2 className="text-lg font-semibold text-[#090F15]">
@@ -624,9 +604,6 @@ export default function HomeMediaPage() {
                 </div>
             </section>
 
-            {/* ========================================================= */}
-            {/* SEKSI 4: GALERI LOOKBOOK BERJALAN (MUTER KE KANAN) */}
-            {/* ========================================================= */}
             <section className="bg-white rounded-[20px] p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E1E1D9] pb-3.5">
                     <div className="font-poppins">
@@ -659,7 +636,6 @@ export default function HomeMediaPage() {
                     </div>
                 </div>
 
-                {/* Live Mini Preview Marquee */}
                 <div className="rounded-[15px] bg-[#E1E1D9]/65 p-4 space-y-2.5 overflow-hidden">
                     <p className="font-poppins text-[11px] font-medium text-[#141937] flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5" />
@@ -692,7 +668,6 @@ export default function HomeMediaPage() {
                     </div>
                 </div>
 
-                {/* Daftar Kartu Edit Foto Lookbook */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     {media.lookbookImages.map((src, idx) => (
                         <div

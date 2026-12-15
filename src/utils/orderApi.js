@@ -35,8 +35,8 @@ export const fromApiOrder = (o) => {
         (['CONFIRMED', 'SHIPPED', 'COMPLETED'].includes(rawStatus)
             ? 'Lunas'
             : rawStatus === 'CANCELLED'
-              ? 'Dibatalkan'
-              : 'Menunggu');
+                ? 'Dibatalkan'
+                : 'Menunggu');
 
     return {
         dbId: o.id,

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ShoppingBag, User } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext'; // <-- TAMBAHAN 1
+import { useAuth } from '../../context/AuthContext';
 import BrandLogo from '../common/BrandLogo';
 import ProductsStatus from '../common/ProductsStatus';
 import Footer from './Footer';
@@ -40,15 +40,13 @@ function WhatsAppIcon({ className = 'w-6 h-6' }) {
 
 export default function CustomerLayout() {
     const { totalItems } = useCart();
-    const { user } = useAuth(); // <-- TAMBAHAN 2
+    const { user } = useAuth();
     const { pathname } = useLocation();
 
-    // Otomatis mulai dari paling atas tiap kali pindah halaman
     useEffect(() => {
         window.scrollTo(0, 0);
     }, [pathname]);
 
-    // Naik mulus ke atas kalau klik menu halaman yang sedang aktif
     const handleNavClick = (targetPath) => {
         if (pathname === targetPath) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -63,13 +61,11 @@ export default function CustomerLayout() {
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
-            {/* FLOATING PILL NAVBAR */}
             <header className="fixed top-6 sm:top-10 left-0 right-0 z-50 px-4 flex justify-center pointer-events-none">
                 <nav
                     aria-label="Main navigation"
                     className="pointer-events-auto w-full max-w-[648px] h-[53px] bg-white rounded-[30px] shadow-[0_10px_100px_#D3D1CE] px-5 sm:px-7 flex items-center justify-between"
                 >
-                    {/* Logo Monogram T&S */}
                     <Link
                         to="/"
                         onClick={() => handleNavClick('/')}
@@ -79,7 +75,6 @@ export default function CustomerLayout() {
                         <BrandLogo variant="dark" className="h-[34px] w-auto" />
                     </Link>
 
-                    {/* Menu Tengah */}
                     <div className="flex items-center gap-5 sm:gap-[25.5px]">
                         <NavLink to="/" end onClick={() => handleNavClick('/')} className={navLinkClass}>
                             {({ isActive }) => (
@@ -103,7 +98,6 @@ export default function CustomerLayout() {
                             )}
                         </NavLink>
 
-                        {/* <-- TAMBAHAN 3: Cuma tampil kalau user sudah login */}
                         {user && (
                             <NavLink to="/pesanan-saya" onClick={() => handleNavClick('/pesanan-saya')} className={navLinkClass}>
                                 {({ isActive }) => (
@@ -118,7 +112,6 @@ export default function CustomerLayout() {
                         )}
                     </div>
 
-                    {/* Ikon Kanan: Keranjang & Akun */}
                     <div className="flex items-center gap-2.5 shrink-0">
                         <Link
                             to="/keranjang"
@@ -146,13 +139,11 @@ export default function CustomerLayout() {
                 </nav>
             </header>
 
-            {/* KONTEN HALAMAN */}
             <main className="flex-1">
                 <Outlet />
                 <ProductsStatus />
             </main>
 
-            {/* FOOTER (#141937) */}
             <Footer />
         </div>
     );

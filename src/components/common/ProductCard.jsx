@@ -25,7 +25,6 @@ export default function ProductCard({ product }) {
     }, [variants, selectedSize, firstAvailableSize]);
     const [justAdded, setJustAdded] = useState(false);
 
-    // State 3D Flip + Drag
     const [rotation, setRotation] = useState(0);
     const [dragOffset, setDragOffset] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
@@ -111,7 +110,6 @@ export default function ProductCard({ product }) {
 
     return (
         <article className="w-full max-w-[348px] mx-auto h-[463px] bg-[#CCCCC5] rounded-tl-[20.42px] rounded-tr-[90.56px] rounded-br-[80.56px] rounded-bl-[20.42px] flex flex-col overflow-hidden transition-transform duration-300 hover:-translate-y-1">
-            {/* BAGIAN ATAS PUTIH */}
             <div className="w-full h-[356px] shrink-0 bg-white pt-5 px-5 pb-3.5 rounded-tl-[20.42px] rounded-tr-[90.56px] rounded-br-[90.56px] rounded-bl-none shadow-[0_10px_100px_rgba(0,0,0,0.25)] flex flex-col">
                 <span
                     className={`inline-flex items-center justify-center self-start px-5 h-[36px] shrink-0 rounded-full font-poppins text-[19px] sm:text-[21px] font-normal text-white leading-none ${isAvailable ? 'bg-[#392D2D]' : 'bg-[#8C8E8D]'
@@ -120,7 +118,6 @@ export default function ProductCard({ product }) {
                     {isAvailable ? 'Available' : 'Sold Out'}
                 </span>
 
-                {/* Area Foto Produk 3D Flip (Geser Kiri/Kanan) */}
                 <div
                     role="button"
                     tabIndex={0}
@@ -148,7 +145,6 @@ export default function ProductCard({ product }) {
                         }}
                         className="relative w-[225px] h-[225px] sm:w-[235px] sm:h-[235px]"
                     >
-                        {/* Sisi Depan */}
                         <div
                             style={{
                                 backfaceVisibility: 'hidden',
@@ -164,7 +160,6 @@ export default function ProductCard({ product }) {
                             />
                         </div>
 
-                        {/* Sisi Belakang */}
                         <div
                             style={{
                                 backfaceVisibility: 'hidden',
@@ -183,7 +178,6 @@ export default function ProductCard({ product }) {
                     </div>
                 </div>
 
-                {/* 2 Titik Indikator Bulat Sempurna (SVG Vector) */}
                 <div className="flex items-center justify-center gap-1 shrink-0 pt-0.5">
                     {[0, 1].map((idx) => (
                         <button
@@ -216,7 +210,6 @@ export default function ProductCard({ product }) {
                 </div>
             </div>
 
-            {/* BAGIAN BAWAH (#CCCCC5) */}
             <div className="flex-1 px-5 py-2.5 flex items-center justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                     <Link to={`/produk/${product.id}`} className="block group">

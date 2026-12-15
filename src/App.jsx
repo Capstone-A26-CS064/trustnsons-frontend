@@ -27,7 +27,6 @@ export default function App() {
         <CartProvider>
           <BrowserRouter>
             <Routes>
-              {/* Sisi Pelanggan */}
               <Route element={<CustomerLayout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/katalog" element={<CatalogPage />} />
@@ -39,10 +38,8 @@ export default function App() {
                 <Route path="/login" element={<AuthPage />} />
               </Route>
 
-              {/* Login Portal Admin */}
               <Route path="/admin/login" element={<AdminLoginPage />} />
 
-              {/* Sisi Admin */}
               <Route
                 path="/admin"
                 element={

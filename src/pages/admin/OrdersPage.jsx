@@ -93,7 +93,6 @@ export default function OrdersPage() {
 
     return (
         <div className="space-y-5">
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="font-poppins">
                     <h1 className="text-3xl sm:text-[34px] font-medium text-black leading-tight">
@@ -114,9 +113,7 @@ export default function OrdersPage() {
                 </button>
             </div>
 
-            {/* Filter Bar Pill Putih */}
             <div className="bg-white rounded-[24px] xl:rounded-full p-2 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-                {/* Tab Status */}
                 <div className="flex flex-wrap xl:flex-nowrap items-center gap-0.5 overflow-x-auto">
                     {TABS.map((tab) => (
                         <button
@@ -133,7 +130,6 @@ export default function OrdersPage() {
                     ))}
                 </div>
 
-                {/* Search & Filter Sumber */}
                 <div className="flex items-center gap-2 shrink-0">
                     <div className="relative flex-1 sm:w-[155px]">
                         <input
@@ -163,7 +159,6 @@ export default function OrdersPage() {
                 </div>
             </div>
 
-            {/* Tabel Pesanan */}
             <div className="bg-white rounded-[20px] p-5">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[820px]">
@@ -193,7 +188,6 @@ export default function OrdersPage() {
                                 return (
                                     <Fragment key={order.id}>
                                         <tr className="align-middle">
-                                            {/* Tombol Expand */}
                                             <td className="py-3.5 pr-1">
                                                 <button
                                                     type="button"
@@ -210,23 +204,19 @@ export default function OrdersPage() {
                                                 </button>
                                             </td>
 
-                                            {/* ID & Tanggal */}
                                             <td className="py-3.5 pr-3 whitespace-nowrap">
                                                 <p className="font-normal text-[#090F15]">{order.id}</p>
                                                 <p className="text-[8px] text-[#8C8E8D] mt-0.5">{order.date}</p>
                                             </td>
 
-                                            {/* Pelanggan */}
                                             <td className="py-3.5 pr-3 whitespace-nowrap">{order.customer?.name}</td>
 
-                                            {/* Sumber */}
                                             <td className="py-3.5 pr-3 whitespace-nowrap">
                                                 <span className="font-poppins inline-block bg-[#718495] text-white text-[9px] px-2.5 py-0.5 rounded-full">
                                                     {order.source}
                                                 </span>
                                             </td>
 
-                                            {/* Item Ringkas */}
                                             <td className="py-3.5 pr-3">
                                                 <div className="flex items-center gap-1.5 whitespace-nowrap">
                                                     <span>
@@ -245,7 +235,6 @@ export default function OrdersPage() {
                                                 )}
                                             </td>
 
-                                            {/* Total & Ongkir */}
                                             <td className="py-3.5 pr-3 whitespace-nowrap">
                                                 <p>{formatRupiah(grandTotal)},00</p>
                                                 <p className="text-[8px] text-[#8C8E8D] mt-0.5">
@@ -256,7 +245,6 @@ export default function OrdersPage() {
                                                 </p>
                                             </td>
 
-                                            {/* Status Pill */}
                                             <td className="py-3.5 pr-3 whitespace-nowrap">
                                                 <span
                                                     className={`font-poppins inline-block text-[9px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap ${STATUS_BADGE_STYLES[order.status] || 'bg-[#141937] text-white'
@@ -266,7 +254,6 @@ export default function OrdersPage() {
                                                 </span>
                                             </td>
 
-                                            {/* Aksi */}
                                             <td className="py-3.5 whitespace-nowrap">
                                                 {order.status === 'Diproses' && (
                                                     <button
@@ -326,7 +313,6 @@ export default function OrdersPage() {
                                             </td>
                                         </tr>
 
-                                        {/* Baris Rincian Item yang Bisa Dibuka (#E1E1D9) */}
                                         {isExpanded && (
                                             <tr className="bg-white">
                                                 <td colSpan={4}></td>
@@ -365,7 +351,6 @@ export default function OrdersPage() {
                     </table>
                 </div>
 
-                {/* Pagination Bawah Kanan */}
                 <div className="mt-5 flex items-center justify-end gap-4 text-[#8C8E8D]">
                     <button type="button" className="p-1 hover:text-black cursor-pointer">
                         <ChevronLeft className="w-3.5 h-3.5" />
@@ -376,7 +361,6 @@ export default function OrdersPage() {
                 </div>
             </div>
 
-            {/* Modal Catat Pesanan Baru */}
             {showCatatModal && (
                 <ModalCatatPesanan
                     isOpen={showCatatModal}
@@ -384,7 +368,6 @@ export default function OrdersPage() {
                 />
             )}
 
-            {/* Modal Input Ongkos Kirim */}
             <ModalInputOngkir
                 order={selectedOrderForOngkir}
                 onClose={() => setSelectedOrderForOngkir(null)}

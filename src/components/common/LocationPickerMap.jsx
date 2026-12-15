@@ -21,7 +21,6 @@ export default function LocationPickerMap({
         onChangeRef.current = onChange;
     }, [onChange]);
 
-    // Inisialisasi peta Leaflet sekali saat komponen muncul
     useEffect(() => {
         if (!containerRef.current || mapRef.current) return;
 
@@ -50,7 +49,6 @@ export default function LocationPickerMap({
             });
         });
 
-        // Klik titik mana saja di peta -> langsung geser mulus ke titik tersebut
         map.on('click', (e) => {
             map.panTo(e.latlng, { animate: true });
         });
@@ -63,7 +61,6 @@ export default function LocationPickerMap({
         };
     }, []);
 
-    // Pindahkan peta saat koordinat berubah dari luar (dropdown wilayah / tombol GPS)
     useEffect(() => {
         const map = mapRef.current;
         if (!map) return;
@@ -84,10 +81,8 @@ export default function LocationPickerMap({
         <div
             className={`isolate relative z-0 rounded-[20px] border border-[#8C8E8D] overflow-hidden bg-[#F5F5F4] ${className}`}
         >
-            {/* Kanvas Peta Leaflet */}
             <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-            {/* Pin Tengah (Ala Gojek/Shopee) */}
             <div className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center">
                 <div className="relative -translate-y-4 flex flex-col items-center">
                     <div
@@ -107,7 +102,6 @@ export default function LocationPickerMap({
                 </div>
             </div>
 
-            {/* Petunjuk Singkat di Bawah Peta */}
             <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[500] px-3 py-1 rounded-full bg-white/95 shadow text-[11px] font-medium text-[#090F15] whitespace-nowrap">
                 {isMoving ? 'Lepaskan untuk mengunci titik...' : 'Geser atau klik peta untuk ubah titik'}
             </div>

@@ -50,14 +50,11 @@ export default function CatalogPage() {
     return (
         <div className="bg-white min-h-screen pt-[125px] sm:pt-[150px] pb-20 px-6">
             <div className="max-w-[1212px] mx-auto">
-                {/* Judul Halaman */}
                 <h1 className="text-3xl sm:text-[39px] font-bold text-black leading-[1.35]">
                     Katalog Produk
                 </h1>
 
-                {/* Bar Search & Dropdown Urutkan */}
                 <div className="mt-8 sm:mt-[38px] flex flex-col lg:flex-row items-stretch lg:items-center gap-4 lg:gap-[91px]">
-                    {/* Search Kapsul */}
                     <form
                         onSubmit={handleSearchSubmit}
                         className="flex-1 h-[56px] rounded-full border-2 border-[#D3D1CE] flex items-center pl-5 pr-2 focus-within:border-[#141937] transition-colors"
@@ -81,7 +78,6 @@ export default function CatalogPage() {
                         </button>
                     </form>
 
-                    {/* Dropdown Urutkan */}
                     <div className="relative w-full lg:w-[392px] h-[56px] shrink-0">
                         <select
                             value={sortBy}
@@ -109,7 +105,6 @@ export default function CatalogPage() {
                     </div>
                 </div>
 
-                {/* Bar Filter Kategori + Tombol AI Size Advisor */}
                 <div className="mt-9 sm:mt-[43px] flex flex-wrap items-center justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3 sm:gap-[20px]">
                         {CATEGORIES.map((cat) => {
@@ -140,7 +135,6 @@ export default function CatalogPage() {
                     </button>
                 </div>
 
-                {/* Grid Produk 3 Kolom */}
                 {filteredProducts.length > 0 ? (
                     <div className="mt-10 sm:mt-[43px] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 xl:gap-[70px]">
                         {filteredProducts.map((product) => (
@@ -168,13 +162,11 @@ export default function CatalogPage() {
                     </div>
                 )}
 
-                {/* Counter Produk Bawah */}
                 <p className="mt-14 sm:mt-[56px] text-center text-base sm:text-[21.5px] font-normal text-[#141937]">
                     Menampilkan {filteredProducts.length} dari {activeProducts.length} produk
                 </p>
             </div>
 
-            {/* Modal AI Size Advisor */}
             <AiSizeAdvisorModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
         </div>
     );

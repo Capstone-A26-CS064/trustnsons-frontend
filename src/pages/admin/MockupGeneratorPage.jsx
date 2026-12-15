@@ -13,7 +13,6 @@ import { getErrorMessage } from '../../utils/api';
 
 const STORAGE_KEY = 'tns_ai_mockups';
 
-// Kompres gambar ringan via canvas agar aman disimpan di localStorage
 function processImageToStudioPng(dataUrl) {
     return new Promise((resolve) => {
         const img = new Image();
@@ -25,7 +24,6 @@ function processImageToStudioPng(dataUrl) {
             canvas.height = size;
             const ctx = canvas.getContext('2d');
 
-            // Latar studio putih bersih dengan kontras sedikit dinaikkan
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, size, size);
 
@@ -69,7 +67,6 @@ export default function MockupGeneratorPage() {
                 if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch {
-            // fallback ke defaultHistory
         }
         return defaultHistory;
     });
@@ -96,11 +93,9 @@ export default function MockupGeneratorPage() {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
         } catch {
-            // jika kuota localStorage penuh, simpan 4 riwayat terbaru saja
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, 4)));
             } catch {
-                // abaikan
             }
         }
     }, [history]);
@@ -137,7 +132,6 @@ export default function MockupGeneratorPage() {
         setIsGenerating(true);
         setSaveSuccess(false);
 
-        // Simulasi pemrosesan AI Mockup + normalisasi studio canvas
         await new Promise((r) => setTimeout(r, 900));
         const processedFront = await processImageToStudioPng(rawFront);
         const processedBack = rawBack
@@ -187,7 +181,6 @@ export default function MockupGeneratorPage() {
 
         setHistory((prev) => [newItem, ...prev.filter((h) => h.label !== label)].slice(0, 6));
 
-        // Ikut perbarui foto produk terpilih di katalog (opsional langsung sinkron)
         if (selectedProduct) {
             try {
                 await saveProduct(
@@ -228,7 +221,6 @@ export default function MockupGeneratorPage() {
 
     return (
         <div className="space-y-8">
-            {/* Header Halaman */}
             <div className="font-poppins">
                 <h1 className="text-3xl sm:text-[34px] font-medium text-black leading-tight">
                     AI Mockup Generator
@@ -238,17 +230,13 @@ export default function MockupGeneratorPage() {
                 </p>
             </div>
 
-            {/* Baris Tengah: 2 Kartu Sejajar (Kiri lebih lebar sesuai CSS 522px vs 364px) */}
             <div className="grid grid-cols-1 lg:grid-cols-[1.43fr_1fr] gap-7 items-stretch">
-                {/* Kartu 1: Foto & Pengaturan */}
                 <div className="bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col justify-between gap-6">
                     <h2 className="font-poppins text-xl sm:text-[25px] font-medium text-black leading-none">
                         1. Foto &amp; Pengaturan
                     </h2>
 
-                    {/* 2 Kotak Upload Foto Mentah */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
-                        {/* Slot Tampak Depan */}
                         <div className="relative h-[260px] rounded-[23px] border border-[#141937] p-4 flex flex-col items-center justify-between">
                             <input
                                 ref={frontInputRef}
@@ -298,7 +286,6 @@ export default function MockupGeneratorPage() {
                             )}
                         </div>
 
-                        {/* Slot Tampak Belakang (Opsional) */}
                         <div className="relative h-[260px] rounded-[23px] border border-[#141937] p-4 flex flex-col items-center justify-between">
                             <input
                                 ref={backInputRef}
@@ -351,7 +338,6 @@ export default function MockupGeneratorPage() {
                         </div>
                     </div>
 
-                    {/* Dropdown Nama Produk */}
                     <div>
                         <label className="font-poppins block text-[17px] font-medium text-black mb-2">
                             Nama Produk
@@ -375,7 +361,6 @@ export default function MockupGeneratorPage() {
                         </div>
                     </div>
 
-                    {/* Tombol Utama Generate Mockup AI */}
                     <button
                         type="button"
                         onClick={handleGenerate}
@@ -396,13 +381,11 @@ export default function MockupGeneratorPage() {
                     </button>
                 </div>
 
-                {/* Kartu 2: Hasil Mockup Katalog */}
                 <div className="bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col items-center justify-between gap-6">
                     <h2 className="font-poppins w-full text-xl sm:text-[25px] font-medium text-black leading-none">
                         2. Hasil Mockup Katalog
                     </h2>
 
-                    {/* Sakelar Depan | Belakang */}
                     <div className="h-[30px] rounded-full border border-[#141937] p-1 inline-flex items-center gap-1">
                         {['Depan', 'Belakang'].map((side) => {
                             const active = previewSide === side;
@@ -422,7 +405,6 @@ export default function MockupGeneratorPage() {
                         })}
                     </div>
 
-                    {/* Kotak Pratinjau Hasil */}
                     <div className="w-full h-[261px] rounded-[23px] border border-[#141937] p-4 flex items-center justify-center bg-white overflow-hidden">
                         {isGenerating ? (
                             <div className="flex flex-col items-center gap-2 text-[#141937]">
@@ -446,7 +428,6 @@ export default function MockupGeneratorPage() {
                         )}
                     </div>
 
-                    {/* Tombol Aksi: Unduh PNG & Simpan Mockup */}
                     <div className="w-full flex items-center justify-end gap-2.5">
                         <button
                             type="button"
@@ -476,7 +457,6 @@ export default function MockupGeneratorPage() {
                 </div>
             </div>
 
-            {/* Strip Bawah: Riwayat Mockup Terbaru */}
             <div className="bg-white rounded-[20px] p-6 sm:p-[30px] space-y-5">
                 <h2 className="font-poppins text-xl sm:text-[25px] font-medium text-black leading-none">
                     Riwayat Mockup Terbaru

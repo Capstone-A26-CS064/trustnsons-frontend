@@ -26,7 +26,6 @@
   }
 }
 
-/* Animasi galeri lookbook berjalan otomatis ke kanan (infinite seamless) */
 @keyframes marqueeRight {
   0% {
     transform: translate3d(-50%, 0, 0);
@@ -43,7 +42,6 @@
   will-change: transform;
 }
 
-/* Opsional: berhenti sebentar kalau kursor diarahkan ke foto */
 .animate-marquee-right:hover {
   animation-play-state: paused;
 }

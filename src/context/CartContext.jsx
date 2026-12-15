@@ -9,7 +9,6 @@ export function CartProvider({ children }) {
 
     const [cart, setCart] = useState([]);
 
-    // Muat keranjang milik akun yang login, kosongkan saat logout
     useEffect(() => {
         if (!storageKey) {
             setCart([]);
@@ -30,7 +29,6 @@ export function CartProvider({ children }) {
             try {
                 localStorage.setItem(storageKey, JSON.stringify(next));
             } catch {
-                // abaikan jika localStorage penuh
             }
             return next;
         });

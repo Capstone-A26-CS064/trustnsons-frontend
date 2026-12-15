@@ -52,7 +52,6 @@ export default function OrdersPage() {
                                     key={order.id}
                                     className="rounded-[20px] border border-[#8C8E8D] p-5 sm:p-6 space-y-4"
                                 >
-                                    {/* Header Kartu: ID & Tanggal | Status */}
                                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#8C8E8D]">
                                         <p className="text-[15px] sm:text-[16px] font-bold text-[#090F15]">
                                             {order.id} | {order.date}
@@ -62,7 +61,6 @@ export default function OrdersPage() {
                                         </p>
                                     </div>
 
-                                    {/* Daftar Item */}
                                     <div className="divide-y divide-[#E1E1D9]">
                                         {order.items.map((item, idx) => (
                                             <div
@@ -97,7 +95,6 @@ export default function OrdersPage() {
                                         ))}
                                     </div>
 
-                                    {/* Footer Kartu: Tombol Detail | Total Pembayaran */}
                                     <div className="pt-4 border-t border-[#E1E1D9] flex flex-wrap items-center justify-between gap-4">
                                         <Link
                                             to={`/pesanan-saya/${String(order.id).replace(/^#/, '')}`}

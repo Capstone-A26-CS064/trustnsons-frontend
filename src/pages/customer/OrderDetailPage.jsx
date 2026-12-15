@@ -84,7 +84,6 @@ export default function OrderDetailPage() {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            // fallback jika browser membatasi clipboard
         }
     };
 
@@ -101,7 +100,6 @@ export default function OrderDetailPage() {
     return (
         <div className="bg-white min-h-screen pt-32 pb-24 px-4 sm:px-6">
             <div className="max-w-[1200px] mx-auto">
-                {/* Back Link */}
                 <Link
                     to="/pesanan-saya"
                     className="inline-flex items-center gap-1.5 text-[15px] text-[#8C8E8D] hover:text-black transition-colors"
@@ -110,7 +108,6 @@ export default function OrderDetailPage() {
                     <span>Kembali ke Pesanan Saya</span>
                 </Link>
 
-                {/* Header Sejajar dengan Stepper 4 Tahap di Kanan */}
                 <div className="mt-5 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div>
                         <h1 className="text-3xl sm:text-[36px] font-bold text-black leading-tight">
@@ -125,7 +122,6 @@ export default function OrderDetailPage() {
                         </p>
                     </div>
 
-                    {/* Stepper 4 Tahap */}
                     {isCancelled ? (
                         <div className="inline-flex items-center px-4 py-2 rounded-full bg-red-50 border border-red-200 text-xs font-semibold text-red-700 self-start lg:self-auto">
                             Pesanan Dibatalkan
@@ -179,11 +175,8 @@ export default function OrderDetailPage() {
                     )}
                 </div>
 
-                {/* Konten 2 Kolom */}
                 <div className="mt-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    {/* KIRI: Produk Dipesan & Informasi Pengiriman */}
                     <div className="lg:col-span-7 space-y-6">
-                        {/* Kartu Produk Dipesan */}
                         <div className="rounded-[20px] border border-[#8C8E8D] p-5 sm:p-6">
                             <h2 className="font-poppins text-lg font-bold text-[#090F15] pb-3 border-b border-[#E1E1D9]">
                                 Produk Dipesan
@@ -224,7 +217,6 @@ export default function OrderDetailPage() {
                             </div>
                         </div>
 
-                        {/* Kartu Informasi Pengiriman */}
                         <div className="rounded-[20px] border border-[#8C8E8D] p-5 sm:p-6 space-y-4">
                             <h2 className="font-poppins text-lg font-bold text-[#090F15] pb-3 border-b border-[#E1E1D9]">
                                 Informasi Pengiriman
@@ -276,7 +268,6 @@ export default function OrderDetailPage() {
                                 </div>
                             )}
 
-                            {/* Kotak Nomor Resi + Tombol Kapsul Salin Nomor Resi (#718495) */}
                             <div className="pt-2">
                                 <div className="rounded-[14px] bg-[#F5F5F4] border border-[#E1E1D9] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
                                     <div>
@@ -310,13 +301,11 @@ export default function OrderDetailPage() {
                         </div>
                     </div>
 
-                    {/* KANAN: Ringkasan Pembayaran */}
                     <div className="lg:col-span-5 rounded-[20px] border border-[#8C8E8D] p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
                         <h2 className="font-poppins text-lg font-bold text-[#090F15] pb-3 border-b border-[#E1E1D9]">
                             Ringkasan Pembayaran
                         </h2>
 
-                        {/* Pil Metode & Status Pembayaran (#718495 & #778D70) */}
                         <div className="space-y-3 text-sm">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-[#8C8E8D]">Metode Pembayaran</span>
@@ -342,7 +331,6 @@ export default function OrderDetailPage() {
 
                         <hr className="border-t border-[#E1E1D9]" />
 
-                        {/* Rincian Nominal */}
                         <div className="space-y-3 text-[15px] text-[#090F15]">
                             <div className="flex items-center justify-between">
                                 <span className="font-light">Subtotal Produk</span>
@@ -373,7 +361,6 @@ export default function OrderDetailPage() {
                             </div>
                         </div>
 
-                        {/* Tombol Hubungi Admin via WhatsApp */}
                         <button
                             type="button"
                             onClick={handleContactAdmin}

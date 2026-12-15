@@ -62,7 +62,6 @@ export default function Footer({ className = '' }) {
     return (
         <footer className={`w-full bg-[#141937] text-white ${className}`}>
             <div className="max-w-[1212px] mx-auto px-6 py-8 min-h-[160px] flex flex-col md:flex-row items-center justify-between gap-6">
-                {/* Logo Putih */}
                 <Link
                     to="/"
                     onClick={() => handleLinkClick('/')}
@@ -72,7 +71,6 @@ export default function Footer({ className = '' }) {
                     <BrandLogo variant="light" className="h-[46px] sm:h-[52px] w-auto" />
                 </Link>
 
-                {/* Teks Admin Login */}
                 <p className="text-center text-base sm:text-[21px] font-normal text-white">
                     Are you the store owner?{' '}
                     <Link
@@ -84,7 +82,6 @@ export default function Footer({ className = '' }) {
                     </Link>
                 </p>
 
-                {/* 3 Ikon Sosial Media Putih */}
                 <div className="flex items-center gap-[15px]">
                     <a
                         href="https://instagram.com"

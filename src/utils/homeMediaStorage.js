@@ -7,13 +7,13 @@ export const DEFAULT_HOME_MEDIA = {
         '/images/shoot/hero-3.jpg',
         '/images/shoot/hero-4.JPG',
     ],
-    heroInterval: 4500, // 4,5 detik
+    heroInterval: 4500, 
     quoteImages: [
         '/images/shoot/banner-1.JPG',
         '/images/shoot/banner-2.JPG',
         '/images/shoot/banner-3.JPG',
     ],
-    quoteInterval: 4000, // 4 detik
+    quoteInterval: 4000,
     bestSellerBg: '/images/shoot/bg-bestseller.JPG',
     newArrivalsBg: '/images/shoot/bg-newarrivals.JPG',
     lookbookImages: [
@@ -42,7 +42,6 @@ export function loadHomeMedia() {
 
         const parsed = JSON.parse(raw);
 
-        // Kompatibel jika data lama masih menyimpan 1 foto (heroBg / quoteBg)
         const heroImages =
             Array.isArray(parsed.heroImages) && parsed.heroImages.length > 0
                 ? parsed.heroImages
@@ -95,7 +94,6 @@ export function resetHomeMedia() {
     };
 }
 
-// Kompres otomatis agar foto yang di-upload ringan & aman masuk localStorage
 export function compressImageFile(file, { maxWidth = 1280, quality = 0.76 } = {}) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();

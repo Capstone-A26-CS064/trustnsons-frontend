@@ -15,7 +15,6 @@ export default function DraggableModal({
     const boundsRef = useRef({ maxX: 0, maxY: 0 });
     const backdropPointerDownRef = useRef(false);
 
-    // Reset posisi ke tengah setiap kali modal dibuka lagi
     useEffect(() => {
         if (isOpen) {
             setPosition({ x: 0, y: 0 });
@@ -28,13 +27,11 @@ export default function DraggableModal({
     const handleDragStart = (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-        // Jangan mulai drag saat klik input, tombol, dropdown, atau link
         if (e.target.closest('button, input, textarea, select, a, label')) return;
 
         const el = modalRef.current;
         if (el) {
             const rect = el.getBoundingClientRect();
-            // Jangan mulai drag saat user sedang menarik scrollbar
             if (e.clientX > rect.left + el.clientWidth || e.clientY > rect.top + el.clientHeight) {
                 return;
             }
@@ -102,7 +99,6 @@ export default function DraggableModal({
                 className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto bg-white rounded-[20px] shadow-[0_10px_50px_rgba(0,0,0,0.25)] ${panelClassName} ${isDragging ? 'cursor-grabbing select-none' : ''
                     }`}
             >
-                {/* Indikator Handle Geser Minimalis di Atas */}
                 <div
                     style={{ touchAction: 'none' }}
                     title="Tahan dan geser untuk memindahkan jendela"

@@ -15,11 +15,9 @@ export default function AuthPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
 
-    // Form Login
     const [identifier, setIdentifier] = useState('');
     const [loginPassword, setLoginPassword] = useState('');
 
-    // Form Daftar
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
@@ -95,7 +93,6 @@ export default function AuthPage() {
                     </div>
                 ) : (
                     <div className="space-y-8 sm:space-y-[38px]">
-                        {/* Tab Masuk | Daftar */}
                         <div className="grid grid-cols-2">
                             <button
                                 type="button"

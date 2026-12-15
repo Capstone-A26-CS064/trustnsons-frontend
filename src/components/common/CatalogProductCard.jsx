@@ -21,7 +21,6 @@ export default function CatalogProductCard({ product }) {
     const [selectedSize, setSelectedSize] = useState(firstAvailableSize);
     const [justAdded, setJustAdded] = useState(false);
 
-    // State 3D Flip + Drag
     const [rotation, setRotation] = useState(0);
     const [dragOffset, setDragOffset] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
@@ -107,7 +106,6 @@ export default function CatalogProductCard({ product }) {
 
     return (
         <article className="w-full max-w-[348px] mx-auto h-[475px] bg-white rounded-[20px] shadow-[0_4px_40px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden transition-transform duration-300 hover:-translate-y-1">
-            {/* BAGIAN ATAS ABU-ABU (#D7D7D7) */}
             <div className="w-full h-[344px] shrink-0 bg-[#D7D7D7] p-5 rounded-tl-[20px] rounded-tr-[20px] rounded-br-[90.56px] rounded-bl-none flex flex-col">
                 <div className="flex items-center justify-between gap-2 shrink-0">
                     <span
@@ -136,7 +134,6 @@ export default function CatalogProductCard({ product }) {
                     </button>
                 </div>
 
-                {/* Area Foto Produk 3D Flip (Geser Kiri/Kanan) */}
                 <div
                     role="button"
                     tabIndex={0}
@@ -164,7 +161,6 @@ export default function CatalogProductCard({ product }) {
                         }}
                         className="relative w-[235px] h-[235px] sm:w-[250px] sm:h-[250px]"
                     >
-                        {/* Sisi Depan */}
                         <div
                             style={{
                                 backfaceVisibility: 'hidden',
@@ -180,7 +176,6 @@ export default function CatalogProductCard({ product }) {
                             />
                         </div>
 
-                        {/* Sisi Belakang */}
                         <div
                             style={{
                                 backfaceVisibility: 'hidden',
@@ -200,9 +195,7 @@ export default function CatalogProductCard({ product }) {
                 </div>
             </div>
 
-            {/* BAGIAN BAWAH PUTIH */}
             <div className="flex-1 px-5 pt-2 pb-3.5 flex flex-col items-center justify-center text-center gap-1.5">
-                {/* 2 Titik Indikator Bulat Sempurna (SVG Vector) */}
                 <div className="flex items-center justify-center gap-1 shrink-0">
                     {[0, 1].map((idx) => (
                         <button
@@ -243,7 +236,6 @@ export default function CatalogProductCard({ product }) {
                     </p>
                 </Link>
 
-                {/* Pil Ukuran Dinamis */}
                 <div className="flex items-center justify-center gap-[5px] mt-0.5 shrink-0">
                     {sizes.map((size) => {
                         const inStock = (variants[size] ?? 0) > 0;

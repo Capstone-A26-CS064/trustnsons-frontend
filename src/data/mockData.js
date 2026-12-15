@@ -109,7 +109,6 @@ export const INITIAL_PRODUCTS = [
     },
 ];
 
-// Size chart asli Fortis Waffle Shirt (dalam cm, toleransi 1–2 cm)
 export const FORTIS_SIZE_CHART = [
     { size: 'S', chest: '52 cm', length: '64 cm', ideal: 'TB 155–165 cm / BB 45–55 kg' },
     { size: 'M', chest: '54 cm', length: '66 cm', ideal: 'TB 165–173 cm / BB 55–66 kg' },
@@ -117,7 +116,6 @@ export const FORTIS_SIZE_CHART = [
     { size: 'XL', chest: '58 cm', length: '70 cm', ideal: 'TB 178–186 cm / BB 78–90 kg' },
 ];
 
-// Size chart sementara untuk kategori Workshirt (nanti tinggal ganti angkanya di sini)
 export const SIZE_CHART = [
     { size: 'S', chest: '52 cm', length: '68 cm', ideal: 'TB 155–165 cm / BB 45–55 kg' },
     { size: 'M', chest: '55 cm', length: '70 cm', ideal: 'TB 165–173 cm / BB 55–68 kg' },
@@ -132,7 +130,6 @@ export function getSizeChartByProduct(product) {
 
     const baseChart = isFortis ? FORTIS_SIZE_CHART : SIZE_CHART;
 
-    // Kalau produk punya daftar ukuran khusus (misal TNS Heritage hanya M–XL), ikut disaring otomatis
     if (Array.isArray(product?.sizes) && product.sizes.length > 0) {
         return baseChart.filter((row) => product.sizes.includes(row.size));
     }

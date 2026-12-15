@@ -306,7 +306,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
     return (
         <div className="bg-white min-h-screen pt-32 pb-24 px-4 sm:px-6">
             <div className="max-w-[1200px] mx-auto">
-                {/* Back Link */}
                 <Link
                     to="/keranjang"
                     className="inline-flex items-center gap-1.5 text-[15px] text-[#8C8E8D] hover:text-black transition-colors"
@@ -315,7 +314,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                     <span>Kembali ke Keranjang</span>
                 </Link>
 
-                {/* Judul */}
                 <h1 className="mt-4 text-3xl sm:text-[39px] font-bold text-black">
                     Formulir Pemesanan
                 </h1>
@@ -324,7 +322,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                     onSubmit={handleSubmit}
                     className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-9 items-start"
                 >
-                    {/* KIRI: Form Data Penerima & Pengiriman */}
                     <div className="lg:col-span-7 rounded-[12px] border border-black/75 p-5 sm:p-6 space-y-4">
                         <h2 className="font-poppins text-xl font-bold text-black">
                             Data Penerima &amp; Pengiriman
@@ -336,7 +333,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             </div>
                         )}
 
-                        {/* Nama Lengkap */}
                         <div>
                             <label className="font-poppins block text-[14px] font-semibold text-black mb-2">
                                 Nama Lengkap*
@@ -351,7 +347,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             />
                         </div>
 
-                        {/* Nomor WhatsApp */}
                         <div>
                             <label className="font-poppins block text-[14px] font-semibold text-black mb-2">
                                 Nomor WhatsApp*
@@ -366,7 +361,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             />
                         </div>
 
-                        {/* Provinsi & Kota/Kabupaten */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label className="font-poppins block text-[14px] font-semibold text-black mb-2">
@@ -409,7 +403,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             </div>
                         </div>
 
-                        {/* Kecamatan & Kode Pos */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label className="font-poppins block text-[14px] font-semibold text-black mb-2">
@@ -445,7 +438,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             </div>
                         </div>
 
-                        {/* Alamat Lengkap */}
                         <div>
                             <label className="font-poppins block text-[14px] font-semibold text-black mb-2">
                                 Alamat Lengkap*
@@ -460,7 +452,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             />
                         </div>
 
-                        {/* Titik Lokasi Pengiriman (Peta Interaktif Geser Pin) */}
                         <div>
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                                 <label className="font-poppins text-[14px] font-semibold text-black">
@@ -496,7 +487,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             </div>
                         </div>
 
-                        {/* Metode Pembayaran */}
                         <div>
                             <label className="font-poppins block text-[14px] font-semibold text-black mb-2.5">
                                 Metode Pembayaran*
@@ -521,7 +511,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                             </div>
                         </div>
 
-                        {/* Catatan (Opsional) */}
                         <div className="pt-1">
                             <label className="font-poppins block text-[14px] font-semibold text-black mb-2">
                                 Catatan (Opsional)
@@ -536,13 +525,11 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                         </div>
                     </div>
 
-                    {/* KANAN: Ringkasan Pesanan */}
                     <div className="lg:col-span-5 rounded-[20px] border border-[#8C8E8D] p-5 sm:p-6 space-y-6 lg:sticky lg:top-24">
                         <h2 className="font-poppins text-xl font-bold text-black">
                             Ringkasan Pesanan
                         </h2>
 
-                        {/* Daftar Produk */}
                         <div className="space-y-4">
                             {cart.map((item) => {
                                 const itemKey = `${item.id}-${item.size}`;
@@ -604,7 +591,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
 
                         <hr className="border-t border-black" />
 
-                        {/* Rincian Biaya */}
                         <div className="space-y-5">
                             <div className="flex items-center justify-between text-[15px] text-[#090F15]">
                                 <span className="font-light">Subtotal ({totalItems} barang)</span>
@@ -628,7 +614,6 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                                 </p>
                             </div>
 
-                            {/* Tombol Kirim Pesanan ke WhatsApp */}
                             <button
                                 type="submit"
                                 disabled={submitting}

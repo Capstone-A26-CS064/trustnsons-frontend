@@ -14,14 +14,12 @@ const OrderContext = createContext();
 const CUSTOMER_ORDERS_KEY = 'tns_customer_orders';
 const ORDER_SYNC_PING_KEY = 'tns_order_sync_ping';
 
-// Samakan format ID: "#TNS-006" dan "TNS-006" jadi sama
 const normalizeOrderId = (orderId) =>
     decodeURIComponent(String(orderId || ''))
         .trim()
         .replace(/^#/, '')
         .toUpperCase();
 
-// Samakan format nomor HP: "+62812..." / "62812..." jadi "0812..."
 const normalizePhone = (phone) => {
     const digits = String(phone || '').replace(/\D/g, '');
     if (digits.startsWith('62')) return `0${digits.slice(2)}`;
@@ -42,7 +40,6 @@ const notifyOrderSync = () => {
     try {
         localStorage.setItem(ORDER_SYNC_PING_KEY, String(Date.now()));
     } catch {
-        // abaikan jika storage dibatasi
     }
 };
 
@@ -53,7 +50,6 @@ export function OrderProvider({ children }) {
     const [ordersError, setOrdersError] = useState('');
     const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
-    // Produk dan stok berasal dari backend
     const [allProducts, setAllProducts] = useState([]);
     const [productsLoading, setProductsLoading] = useState(true);
     const [productsError, setProductsError] = useState('');
@@ -108,7 +104,6 @@ export function OrderProvider({ children }) {
             try {
                 localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(merged));
             } catch {
-                // abaikan
             }
             return merged;
         } catch {
@@ -125,16 +120,13 @@ export function OrderProvider({ children }) {
         }
     }, [refreshProducts, refreshOrders, refreshCustomerOrders]);
 
-    // Simpan riwayat pesanan pelanggan di browser agar halaman "Pesanan Saya" tetap tampil
     useEffect(() => {
         try {
             localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrders));
         } catch {
-            // abaikan jika penuh
         }
     }, [customerOrders]);
 
-    // Sinkronisasi real-time antar tab browser (Tab 1: Pelanggan Checkout -> Tab 2: Dasbor Admin)
     useEffect(() => {
         const handleStorageSync = (e) => {
             if (e.key === CUSTOMER_ORDERS_KEY && e.newValue) {
@@ -142,7 +134,6 @@ export function OrderProvider({ children }) {
                     const parsed = JSON.parse(e.newValue);
                     if (Array.isArray(parsed)) setCustomerOrders(parsed);
                 } catch {
-                    // abaikan
                 }
             }
             if (e.key === ORDER_SYNC_PING_KEY) {
@@ -212,7 +203,6 @@ export function OrderProvider({ children }) {
         });
     };
 
-    // Dipakai oleh Checkout Pelanggan -> langsung kirim ke backend DB
     const createOrder = async ({ customer, paymentMethod, items, userId }) => {
         const apiItems = resolveApiItems(items);
 
@@ -251,7 +241,6 @@ export function OrderProvider({ children }) {
         return enrichedOrder;
     };
 
-    // Dipakai oleh Modal Catat Pesanan Baru (Admin) -> langsung simpan ke backend DB
     const createManualOrder = async ({ customerName, whatsapp, source, isPaid, items }) => {
         const apiItems = resolveApiItems(items);
 
@@ -353,7 +342,6 @@ export function OrderProvider({ children }) {
         return false;
     };
 
-    // Gabungkan daftar unik untuk pencarian detail order pelanggan
     const combinedOrders = useMemo(() => {
         const seen = new Set();
         const result = [];
@@ -389,7 +377,6 @@ export function OrderProvider({ children }) {
         return combinedOrders.filter((order) => isOrderOwnedByUser(order, user));
     };
 
-    // Untuk admin, gunakan data live dari backend DB; untuk pelanggan, gunakan pesanan pelanggan
     const orders = hasValidAdminToken() ? adminOrders : customerOrders;
 
     return (

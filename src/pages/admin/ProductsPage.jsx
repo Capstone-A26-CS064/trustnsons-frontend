@@ -30,7 +30,6 @@ function getProductStatus(variants = {}) {
 export default function ProductsPage() {
     const { allProducts: products, refreshProducts, saveProduct, deleteProduct } = useOrders();
 
-    // Setelah login, muat ulang agar produk arsip ikut tampil
     useEffect(() => {
         refreshProducts();
     }, [refreshProducts]);
@@ -112,7 +111,6 @@ export default function ProductsPage() {
 
     return (
         <div className="space-y-5">
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="font-poppins">
                     <h1 className="text-3xl sm:text-[34px] font-medium text-black leading-tight">
@@ -133,9 +131,7 @@ export default function ProductsPage() {
                 </button>
             </div>
 
-            {/* Filter Bar Pill Putih */}
             <div className="bg-white rounded-[24px] xl:rounded-full p-2.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                {/* Tab Status */}
                 <div className="flex flex-wrap items-center gap-1">
                     {TABS.map((tab) => (
                         <button
@@ -152,7 +148,6 @@ export default function ProductsPage() {
                     ))}
                 </div>
 
-                {/* Search & Filter Kategori */}
                 <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
                     <div className="relative flex-1 sm:w-[205px]">
                         <input
@@ -182,7 +177,6 @@ export default function ProductsPage() {
                 </div>
             </div>
 
-            {/* Tabel Produk & Stok */}
             <div className="bg-white rounded-[20px] p-5">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[780px]">
@@ -209,7 +203,6 @@ export default function ProductsPage() {
                             ) : (
                                 filteredProducts.map((prod) => (
                                     <tr key={prod.id} className="align-middle">
-                                        {/* Kolom Produk */}
                                         <td className="py-3.5 pr-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-[68px] h-[68px] rounded-[10px] border border-[#8C8E8D] p-[5px] shrink-0 bg-white">
@@ -230,17 +223,14 @@ export default function ProductsPage() {
                                             </div>
                                         </td>
 
-                                        {/* Kategori */}
                                         <td className="py-3.5 pr-4 text-[12.7px] text-[#090F15]">
                                             {prod.category}
                                         </td>
 
-                                        {/* Harga */}
                                         <td className="py-3.5 pr-4 text-[12.7px] text-[#090F15]">
                                             {formatRupiah(prod.price)}
                                         </td>
 
-                                        {/* Stok per Ukuran (S, M, L, XL) */}
                                         <td className="py-3.5 pr-4">
                                             <div className="flex items-center gap-2">
                                                 {['S', 'M', 'L', 'XL'].map((size) => {
@@ -260,7 +250,6 @@ export default function ProductsPage() {
                                             </div>
                                         </td>
 
-                                        {/* Status */}
                                         <td className="py-3.5 pr-4">
                                             <span
                                                 className={`font-poppins inline-flex items-center justify-center px-3 py-0.5 rounded-full text-[12px] font-bold ${STATUS_BADGE[prod.stockStatus]
@@ -270,7 +259,6 @@ export default function ProductsPage() {
                                             </span>
                                         </td>
 
-                                        {/* Aksi: Edit & Hapus */}
                                         <td className="py-3.5">
                                             <div className="flex items-center justify-end gap-3">
                                                 <button
@@ -297,7 +285,6 @@ export default function ProductsPage() {
                     </table>
                 </div>
 
-                {/* Pagination Bawah Kanan */}
                 <div className="mt-5 flex items-center justify-end gap-4 text-[#8C8E8D]">
                     <button type="button" className="p-1 hover:text-black cursor-pointer">
                         <ChevronLeft className="w-3.5 h-3.5" />
@@ -308,7 +295,6 @@ export default function ProductsPage() {
                 </div>
             </div>
 
-            {/* Modal Tambah / Edit Produk */}
             <ModalProduk
                 isOpen={modalOpen}
                 initialProduct={editingProduct}

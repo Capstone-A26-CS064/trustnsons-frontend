@@ -11,7 +11,6 @@ export const inferColorFromName = (name = '', rawColor = '') => {
     return '';
 };
 
-// Bentuk data dari backend -> bentuk yang dipakai komponen
 const fromApi = (p) => ({
     id: String(p.id),
     sku: `TNS-${String(p.id).padStart(3, '0')}`,
@@ -32,7 +31,6 @@ const fromApi = (p) => ({
     variantIds: Object.fromEntries(p.variants.map((v) => [v.size, v.id])),
 });
 
-// Perkecil foto unggahan (data URL) agar muat di database
 const compressImage = (src) =>
     new Promise((resolve) => {
         if (!src?.startsWith('data:image/')) return resolve(src || '');
@@ -55,7 +53,6 @@ export const fetchProducts = async () => {
     return data.data.map(fromApi);
 };
 
-// id kosong = produk baru
 export const saveProductApi = async (product, id) => {
     const body = {
         name: product.name,

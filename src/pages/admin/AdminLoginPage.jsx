@@ -30,7 +30,6 @@ export default function AdminLoginPage() {
 
     return (
         <div className="min-h-screen flex flex-col justify-between relative bg-white overflow-hidden">
-            {/* Background Foto Toko Monokrom */}
             <img
                 src="/images/shoot/bg-auth.jpg"
                 alt="Trust & Sons Store"
@@ -38,7 +37,6 @@ export default function AdminLoginPage() {
             />
             <div className="absolute inset-0 bg-white/35 pointer-events-none" />
 
-            {/* Tombol Kembali ke Toko (Kiri Atas) */}
             <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 sm:px-[120px] pt-8 sm:pt-[64px]">
                 <Link
                     to="/"
@@ -49,10 +47,8 @@ export default function AdminLoginPage() {
                 </Link>
             </div>
 
-            {/* Kartu Login Admin di Tengah */}
             <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10">
                 <div className="w-full max-w-[600px] bg-white rounded-[20px] shadow-[0_10px_50px_rgba(0,0,0,0.25)] p-8 sm:p-[50px] flex flex-col items-center">
-                    {/* Logo & Badge ADMIN PORTAL */}
                     <div className="flex flex-col items-center gap-2">
                         <BrandLogo variant="dark" className="h-[44px] w-auto" />
                         <span className="font-poppins bg-[#141937] text-white text-[13px] font-medium px-3.5 py-1 rounded-[20px] shadow-[0_4px_4px_rgba(0,0,0,0.25)] tracking-wide">
@@ -60,7 +56,6 @@ export default function AdminLoginPage() {
                         </span>
                     </div>
 
-                    {/* Judul & Subjudul */}
                     <div className="font-poppins text-center mt-8 space-y-2">
                         <h1 className="text-3xl sm:text-[38px] font-medium text-black leading-none">
                             Login Admin
@@ -76,7 +71,6 @@ export default function AdminLoginPage() {
                         </div>
                     )}
 
-                    {/* Form Login */}
                     <form onSubmit={handleSubmit} className="w-full mt-8 space-y-4">
                         <div>
                             <label className="font-poppins block text-[14.5px] font-medium text-black mb-2">
@@ -146,7 +140,6 @@ export default function AdminLoginPage() {
                 </div>
             </main>
 
-            {/* Footer Gelap #141937 */}
             <Footer className="relative z-10" />
         </div>
     );

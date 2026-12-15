@@ -153,7 +153,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
             <div className="relative w-full max-w-[796px] bg-white rounded-[20px] shadow-[0_10px_50px_rgba(0,0,0,0.25)] p-6 sm:p-[30px] my-auto">
-                {/* Header & Tombol Close */}
                 <div className="flex items-start justify-between gap-4 mb-5">
                     <h2 className="font-poppins text-2xl sm:text-[32px] font-bold text-black leading-tight">
                         {isEdit ? 'Edit Produk' : 'Tambah Produk Baru'}
@@ -169,12 +168,9 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
-                    {/* Kotak Upload 2 Foto (Depan & Belakang) #E1E1D9 */}
                     <div className="bg-[#E1E1D9] rounded-[15px] px-5 sm:px-[28px] py-5">
                         <div className="flex flex-col md:flex-row md:items-center gap-5">
-                            {/* 2 Slot Thumbnail Putih + Label *Depan & *Belakang */}
                             <div className="flex items-start gap-3.5 shrink-0">
-                                {/* Slot 1: *Depan */}
                                 <div className="flex flex-col items-start">
                                     <div className="relative w-[96px] h-[96px] rounded-[14px] bg-white overflow-hidden">
                                         <input
@@ -215,7 +211,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                                     </span>
                                 </div>
 
-                                {/* Slot 2: *Belakang */}
                                 <div className="flex flex-col items-start">
                                     <div className="relative w-[96px] h-[96px] rounded-[14px] bg-white overflow-hidden">
                                         <input
@@ -257,7 +252,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                                 </div>
                             </div>
 
-                            {/* Keterangan & 2 Tombol Aksi Foto */}
                             <div className="flex-1 min-w-0">
                                 <h3 className="text-lg sm:text-[21px] font-extrabold text-[#090F15] leading-snug">
                                     Foto Produk Katalog (Depan &amp; Belakang)
@@ -286,7 +280,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                             </div>
                         </div>
 
-                        {/* Pemilih Cepat Riwayat AI Mockup */}
                         {showAiPicker && (
                             <div className="mt-4 pt-3 border-t border-[#121934]/15">
                                 <p className="font-poppins text-xs font-medium text-[#121934] mb-2">
@@ -320,7 +313,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                         )}
                     </div>
 
-                    {/* Baris 1: Nama Produk & Kategori */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="font-poppins block text-[15px] font-medium text-black mb-1.5">
@@ -357,7 +349,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                         </div>
                     </div>
 
-                    {/* Baris 2: Harga Satuan & Status Tayang */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="font-poppins block text-[15px] font-medium text-black mb-1.5">
@@ -399,7 +390,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                         </div>
                     </div>
 
-                    {/* Baris 3: Stok Per Ukuran (S, M, L, XL sejajar) */}
                     <div>
                         <label className="font-poppins block text-[15px] font-medium text-black mb-2">
                             Stok Per Ukuran
@@ -422,7 +412,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                         </div>
                     </div>
 
-                    {/* Baris 4: Deskripsi Singkat */}
                     <div>
                         <label className="font-poppins block text-[15px] font-medium text-black mb-1.5">
                             Deskripsi Singkat
@@ -435,7 +424,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                         />
                     </div>
 
-                    {/* Footer: Info Total Stok + Tombol Batal & Simpan Produk */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                         <div className="flex items-start gap-2 text-black max-w-[360px]">
                             <Info className="w-4 h-4 mt-0.5 shrink-0" />

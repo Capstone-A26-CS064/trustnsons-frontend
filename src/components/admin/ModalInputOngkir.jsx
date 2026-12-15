@@ -13,7 +13,6 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
             : 15000
     );
 
-    // Sinkronkan nilai input setiap kali pesanan yang dipilih berubah
     useEffect(() => {
         if (!order) return;
         setCourier(
@@ -67,7 +66,6 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
 
     return (
         <DraggableModal isOpen={Boolean(order)} onClose={onClose} maxWidth="max-w-[796px]">
-            {/* Tombol Close */}
             <button
                 type="button"
                 onClick={onClose}
@@ -77,7 +75,6 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 <X className="w-5 h-5" />
             </button>
 
-            {/* Judul (Area Geser) */}
             <div
                 style={{ touchAction: 'none' }}
                 className="pr-8 cursor-grab active:cursor-grabbing select-none"
@@ -87,7 +84,6 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 </h2>
             </div>
 
-            {/* Banner Info Pesanan (#E1E1D9) */}
             <div className="mt-5 rounded-[15px] bg-[#E1E1D9] px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-4 text-[#090F15] text-lg sm:text-[20px]">
                     <span className="font-bold">{order.id}</span>
@@ -99,7 +95,6 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 </span>
             </div>
 
-            {/* Input Kurir & Nominal Ongkir */}
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label className="font-poppins block text-[16px] font-medium text-black mb-2">
@@ -143,7 +138,6 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 </div>
             </div>
 
-            {/* Ringkasan Subtotal & Total Akhir */}
             <div className="mt-6 space-y-3 text-[16px] text-[#090F15]">
                 <div className="flex items-center justify-between font-light">
                     <span>Subtotal ({totalItems} item)</span>
@@ -163,7 +157,6 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 </div>
             </div>
 
-            {/* Footer Info & Tombol Aksi */}
             <div className="mt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="font-poppins text-xs sm:text-[13.5px] font-light text-black flex items-start gap-1.5 max-w-[340px]">
                     <Info className="w-4 h-4 shrink-0 mt-0.5" />

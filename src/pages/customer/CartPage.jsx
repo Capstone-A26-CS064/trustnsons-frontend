@@ -7,7 +7,6 @@ export default function CartPage() {
     const { cart, updateQty, removeFromCart, totalItems, subtotal } = useCart();
     const navigate = useNavigate();
 
-    // STATE 1: Keranjang Kosong
     if (cart.length === 0) {
         return (
             <div className="bg-white min-h-[calc(100vh-160px)] pt-44 pb-24 px-4 flex flex-col items-center justify-start text-center">
@@ -32,7 +31,6 @@ export default function CartPage() {
         );
     }
 
-    // STATE 2: Keranjang Ada Isinya
     return (
         <div className="bg-white min-h-screen pt-32 pb-24 px-4 sm:px-6">
             <div className="max-w-[1200px] mx-auto">
@@ -40,7 +38,6 @@ export default function CartPage() {
                     Keranjang Belanja
                 </h1>
 
-                {/* Header Tabel Desktop */}
                 <div className="mt-10 hidden md:grid md:grid-cols-12 items-center pb-4 border-b border-[#D3D1CE] text-[15px] font-light text-[#090F15]">
                     <div className="col-span-4">Produk</div>
                     <div className="col-span-2">Harga</div>
@@ -49,14 +46,12 @@ export default function CartPage() {
                     <div className="col-span-1" />
                 </div>
 
-                {/* Daftar Item Keranjang */}
                 <div className="divide-y divide-[#D3D1CE]/60 md:divide-y-0 md:space-y-8 mt-6">
                     {cart.map((item) => (
                         <div
                             key={`${item.id}-${item.size}`}
                             className="py-5 md:py-0 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
                         >
-                            {/* Kolom Produk */}
                             <div className="md:col-span-4 flex items-center gap-4">
                                 <Link
                                     to={`/produk/${item.id}`}
@@ -85,13 +80,11 @@ export default function CartPage() {
                                 </div>
                             </div>
 
-                            {/* Kolom Harga Satuan */}
                             <div className="md:col-span-2 text-base font-light text-[#090F15]">
                                 <span className="md:hidden text-xs text-[#8C8E8D] mr-2">Harga:</span>
                                 {formatRupiah(item.price)}
                             </div>
 
-                            {/* Kolom Stepper Jumlah */}
                             <div className="md:col-span-3 flex items-center md:justify-center gap-7 sm:gap-9">
                                 <button
                                     type="button"
@@ -117,7 +110,6 @@ export default function CartPage() {
                                 </button>
                             </div>
 
-                            {/* Kolom Subtotal + Hapus */}
                             <div className="md:col-span-2 flex items-center justify-between md:block">
                                 <span className="text-base font-bold text-[#090F15]">
                                     {formatRupiah(item.price * item.qty)}
@@ -133,7 +125,6 @@ export default function CartPage() {
                                 </button>
                             </div>
 
-                            {/* Kolom Hapus Desktop */}
                             <div className="hidden md:flex md:col-span-1 justify-center">
                                 <button
                                     type="button"
@@ -148,7 +139,6 @@ export default function CartPage() {
                     ))}
                 </div>
 
-                {/* Kartu Ringkasan Kanan Bawah */}
                 <div className="mt-14 flex justify-end">
                     <div className="w-full max-w-[450px] rounded-[30px] border border-[#E1E1D9] p-8 sm:p-12 space-y-6">
                         <div className="flex items-center justify-between text-base text-[#090F15]">

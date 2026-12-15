@@ -157,7 +157,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
     return (
         <DraggableModal isOpen={isOpen} onClose={handleClose} maxWidth="max-w-[769px]">
-            {/* Tombol Tutup */}
             <button
                 type="button"
                 onClick={handleClose}
@@ -167,7 +166,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                 <X className="w-5 h-5" />
             </button>
 
-            {/* Header (Area Geser) */}
             <div
                 style={{ touchAction: 'none' }}
                 className="font-poppins space-y-1.5 pr-8 cursor-grab active:cursor-grabbing select-none"
@@ -188,7 +186,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                         {error}
                     </div>
                 )}
-                {/* Baris 1: Nama & WhatsApp */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="font-poppins block text-[15px] font-medium text-black mb-2">
@@ -218,7 +215,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                     </div>
                 </div>
 
-                {/* Baris 2: Sumber Pesanan & Toggle Status Pembayaran */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="font-poppins block text-[15px] font-medium text-black mb-2">
@@ -266,7 +262,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                     </div>
                 </div>
 
-                {/* Daftar Produk */}
                 <div>
                     <label className="font-poppins block text-[15px] font-medium text-black mb-2.5">
                         Daftar Produk
@@ -280,7 +275,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                     key={index}
                                     className="flex flex-wrap sm:flex-nowrap items-center gap-2.5"
                                 >
-                                    {/* Dropdown Produk */}
                                     <div className="relative flex-1 min-w-[180px]">
                                         <select
                                             value={row.productId}
@@ -300,7 +294,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                         </span>
                                     </div>
 
-                                    {/* Dropdown Ukuran */}
                                     <div className="relative w-[105px]">
                                         <select
                                             value={row.size}
@@ -326,7 +319,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                         <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-black" />
                                     </div>
 
-                                    {/* Input/Pilih Warna (Wajib) */}
                                     <div className="w-[115px]">
                                         <input
                                             type="text"
@@ -339,7 +331,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                         />
                                     </div>
 
-                                    {/* Stepper Qty */}
                                     <div className="h-[40px] w-[110px] rounded-full border border-[#090F15] px-2.5 flex items-center justify-between bg-transparent">
                                         <button
                                             type="button"
@@ -358,7 +349,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                         </button>
                                     </div>
 
-                                    {/* Subtotal Baris & Hapus */}
                                     <div className="flex items-center justify-end gap-3 ml-auto sm:w-[155px]">
                                         <span className="font-poppins text-sm sm:text-[15.5px] text-black">
                                             {linePrice > 0 ? `${formatRupiah(linePrice)},00` : 'Rp0'}
@@ -392,7 +382,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
                         <hr className="border-black my-3" />
 
-                        {/* Total Harga */}
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between font-poppins">
                                 <span className="text-[16px] font-medium text-black">Total Harga</span>
@@ -410,7 +399,6 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                     </div>
                 </div>
 
-                {/* Tombol Aksi Modal */}
                 <div className="flex items-center justify-end gap-2.5 pt-2">
                     <button
                         type="button"

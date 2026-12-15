@@ -45,7 +45,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
     useEffect(() => {
         if (!isOpen) return;
 
-        // Baca riwayat terbaru dari halaman AI Mockup Generator
         try {
             const saved = localStorage.getItem(MOCKUP_STORAGE_KEY);
             if (saved) {
@@ -179,13 +178,11 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
         });
         setSaving(false);
 
-        // Biarkan form terbuka jika gagal, agar isian tidak hilang
         if (saved) onClose();
     };
 
     return (
         <DraggableModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-[796px]">
-            {/* Header (Area Geser) & Tombol Close */}
             <div
                 style={{ touchAction: 'none' }}
                 className="flex items-start justify-between gap-4 mb-5 cursor-grab active:cursor-grabbing select-none"
@@ -204,12 +201,9 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Kotak Upload 2 Foto (124x124 putih + *Depan & *Belakang) */}
                 <div className="bg-[#E1E1D9] rounded-[15px] px-5 py-5">
                     <div className="flex flex-col md:flex-row md:items-center gap-5">
-                        {/* 2 Slot Thumbnail */}
                         <div className="flex items-start gap-5 shrink-0">
-                            {/* Slot *Depan */}
                             <div className="flex flex-col items-start">
                                 <div className="relative w-[124px] h-[124px] rounded-[14px] bg-white p-2.5 overflow-hidden">
                                     <input
@@ -250,7 +244,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                                 </span>
                             </div>
 
-                            {/* Slot *Belakang */}
                             <div className="flex flex-col items-start">
                                 <div className="relative w-[124px] h-[124px] rounded-[14px] bg-white p-2.5 overflow-hidden">
                                     <input
@@ -292,7 +285,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                             </div>
                         </div>
 
-                        {/* Keterangan & 2 Tombol Aksi */}
                         <div className="flex-1 min-w-0">
                             <h3 className="text-lg sm:text-[22px] font-extrabold text-[#090F15] leading-snug">
                                 Foto Produk Katalog (Depan &amp; Belakang)
@@ -321,7 +313,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                         </div>
                     </div>
 
-                    {/* Pemilih Riwayat AI Mockup */}
                     {showAiPicker && (
                         <div className="mt-4 pt-3 border-t border-[#121934]/15">
                             <p className="font-poppins text-xs font-medium text-[#121934] mb-2">
@@ -357,7 +348,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                     )}
                 </div>
 
-                {/* Baris 1: Nama Produk & Kategori */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="font-poppins block text-[16px] font-medium text-black mb-1.5">
@@ -394,7 +384,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                     </div>
                 </div>
 
-                {/* Warna & batch dipakai dashboard penjualan */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <label className="font-poppins block text-[16px] font-medium text-black">
                         Warna*
@@ -418,7 +407,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                     </label>
                 </div>
 
-                {/* Baris 2: Harga Satuan & Status Tayang */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="font-poppins block text-[16px] font-medium text-black mb-1.5">
@@ -460,7 +448,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                     </div>
                 </div>
 
-                {/* Baris 3: Stok Per Ukuran */}
                 <div>
                     <label className="font-poppins block text-[16px] font-medium text-black mb-2">
                         Stok Per Ukuran
@@ -481,7 +468,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                     </div>
                 </div>
 
-                {/* Baris 4: Deskripsi Singkat */}
                 <div>
                     <label className="font-poppins block text-[16px] font-medium text-black mb-1.5">
                         Deskripsi Singkat
@@ -494,7 +480,6 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
                     />
                 </div>
 
-                {/* Footer: Info Total Stok + Tombol Batal & Simpan Produk */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                     <div className="flex items-start gap-2 text-black max-w-[350px]">
                         <Info className="w-4 h-4 mt-0.5 shrink-0" />

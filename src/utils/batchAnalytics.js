@@ -37,10 +37,6 @@ export const isOrderCancelled = (order) => {
     return statusNorm === 'dibatalkan' || rawNorm === 'cancelled';
 };
 
-/**
- * Mengambil daftar variasi ukuran-warna katalog yang aktif dan memiliki stok tersedia (> 0),
- * agar variasi yang tidak laku sama sekali (0 pcs terjual) ikut terdeteksi pada analisis [BQ 2.2].
- */
 export function buildCatalogVariants(products = []) {
     const variants = [];
 
@@ -68,10 +64,6 @@ export function buildCatalogVariants(products = []) {
     return variants;
 }
 
-/**
- * Mengubah daftar pesanan (orders) menjadi baris transaksi per item
- * mengikuti struktur Data Science (batch, size, color, quantity, unit_price, total_price, status).
- */
 export function buildSalesRows(orders = [], products = []) {
     const productById = new Map();
     const productByName = new Map();
@@ -134,10 +126,6 @@ export function buildSalesRows(orders = [], products = []) {
     return rows;
 }
 
-/**
- * Menghitung seluruh metrik, insight BQ 1.1 - 2.2, tren antar batch,
- * dan data tabel sesuai trustnsons-data-science/dashboard/app.py.
- */
 export function computeBatchAnalytics(
     allRows,
     {
@@ -193,7 +181,6 @@ export function computeBatchAnalytics(
             (effectiveBatch === 'Semua Batch' || v.batch === effectiveBatch)
     );
 
-    // 1. KPI Cards + Delta Batch-over-Batch
     const totalRevenue = filteredRows.reduce((sum, r) => sum + r.totalPrice, 0);
     const totalPcs = filteredRows.reduce((sum, r) => sum + r.quantity, 0);
     const uniqueCustomers = new Set(
@@ -217,7 +204,6 @@ export function computeBatchAnalytics(
         }
     }
 
-    // 2. BQ 1.1 & 1.2: Distribusi Ukuran & % Belum Diambil per Ukuran
     const sizeMap = new Map();
     for (const r of filteredRows) {
         const entry = sizeMap.get(r.size) || { size: r.size, quantity: 0, belumDiambil: 0 };
@@ -247,7 +233,6 @@ export function computeBatchAnalytics(
         (a, b) => b.pctBelumDiambil - a.pctBelumDiambil || b.belumDiambil - a.belumDiambil
     );
 
-    // 3. BQ 2.1: Preferensi Warna
     const colorMap = new Map();
     for (const r of filteredRows) {
         colorMap.set(r.color, (colorMap.get(r.color) || 0) + r.quantity);
@@ -266,7 +251,6 @@ export function computeBatchAnalytics(
     );
     const topValidColor = validColors[0] || null;
 
-    // 4. BQ 2.2: Kombinasi Ukuran & Warna Terendah (termasuk varian berstok > 0 yang terjual 0 pcs)
     const comboMap = new Map();
     for (const v of filteredCatalog) {
         const key = `${v.size}|||${v.color}`;
@@ -301,7 +285,6 @@ export function computeBatchAnalytics(
     const maxComboQty =
         combinations.length > 0 ? combinations[combinations.length - 1].quantity : null;
 
-    // Hanya tampilkan peringatan terendah jika minimal ada 2 kombinasi warna valid DAN nilainya tidak semuanya sama
     const hasEnoughComboVariation =
         combinations.length >= 2 && minComboQty !== null && minComboQty < maxComboQty;
 
@@ -309,7 +292,6 @@ export function computeBatchAnalytics(
         ? combinations.filter((c) => c.quantity === minComboQty).slice(0, 5)
         : [];
 
-    // Heatmap Ukuran vs Warna (mencakup varian terjual maupun varian berstok > 0 yang terjual 0 pcs)
     const heatSizes = Array.from(
         new Set([...filteredRows.map((r) => r.size), ...filteredCatalog.map((v) => v.size)])
     ).sort((a, b) => getSizeOrderIndex(a) - getSizeOrderIndex(b));
@@ -333,7 +315,6 @@ export function computeBatchAnalytics(
         getValue: (size, color) => heatLookup.get(`${size}|||${color}`) || 0,
     };
 
-    // 5. Ringkasan Tren Antar Batch (semua batch, menghormati filter ukuran & warna)
     const batchMap = new Map();
     for (const r of sizeColorFiltered) {
         const entry = batchMap.get(r.batch) || {
@@ -391,9 +372,6 @@ export function computeBatchAnalytics(
     };
 }
 
-/**
- * Ekspor CSV yang 100% kompatibel dengan dashboard Streamlit tim Data Science (app.py).
- */
 export function buildSalesCsv(rows = []) {
     const headers = [
         'batch',

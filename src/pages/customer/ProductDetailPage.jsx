@@ -37,7 +37,6 @@ export default function ProductDetailPage() {
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
 
-    // State 3D Flip + Drag Foto Produk
     const [rotation, setRotation] = useState(0);
     const [dragOffset, setDragOffset] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
@@ -45,7 +44,6 @@ export default function ProductDetailPage() {
     const startXRef = useRef(0);
     const dragOffsetRef = useRef(0);
 
-    // Reset state saat pindah produk
     useEffect(() => {
         if (!product) return;
         const prodSizes = product.sizes || ['S', 'M', 'L', 'XL'];
@@ -97,7 +95,6 @@ export default function ProductDetailPage() {
     const dragAngle = (dragOffset / 200) * 180;
     const currentRotation = rotation + dragAngle;
 
-    // Handler Drag-to-Flip
     const handlePointerDown = (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         startXRef.current = e.clientX;
@@ -161,7 +158,6 @@ export default function ProductDetailPage() {
     return (
         <div className="bg-white min-h-screen pt-[125px] sm:pt-[148px] pb-20 px-6">
             <div className="max-w-[1212px] mx-auto">
-                {/* Breadcrumb */}
                 <nav aria-label="Breadcrumb" className="mb-8 px-1">
                     <div className="inline-flex items-center gap-1.5 text-[15px] text-[#B3B3B3]">
                         <Link to="/katalog" className="underline hover:text-[#090F15] transition-colors">
@@ -172,11 +168,8 @@ export default function ProductDetailPage() {
                     </div>
                 </nav>
 
-                {/* Konten Utama 2 Kolom */}
                 <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10 lg:gap-[50px]">
-                    {/* KIRI: Kartu Foto Produk 3D Flip */}
                     <div className="w-full max-w-[480px] h-[440px] sm:h-[576px] bg-white rounded-[50px] shadow-[0_10px_100px_rgba(0,0,0,0.22)] flex flex-col items-center justify-between pt-8 pb-6 px-6 shrink-0">
-                        {/* Area Geser untuk 3D Flip */}
                         <div
                             role="region"
                             aria-label={`Geser foto ${product.name} untuk melihat sisi depan dan belakang`}
@@ -203,7 +196,6 @@ export default function ProductDetailPage() {
                                 }}
                                 className="relative w-[290px] h-[290px] sm:w-[410px] sm:h-[410px]"
                             >
-                                {/* Sisi Depan */}
                                 <div
                                     style={{
                                         backfaceVisibility: 'hidden',
@@ -219,7 +211,6 @@ export default function ProductDetailPage() {
                                     />
                                 </div>
 
-                                {/* Sisi Belakang */}
                                 <div
                                     style={{
                                         backfaceVisibility: 'hidden',
@@ -238,7 +229,6 @@ export default function ProductDetailPage() {
                             </div>
                         </div>
 
-                        {/* 2 Titik Indikator Bulat Sempurna (SVG Vector) */}
                         <div className="flex items-center justify-center gap-2 pt-2 shrink-0">
                             {[0, 1].map((idx) => (
                                 <button
@@ -271,7 +261,6 @@ export default function ProductDetailPage() {
                         </div>
                     </div>
 
-                    {/* KANAN: Detail, Pilih Ukuran, Jumlah, CTA & Deskripsi */}
                     <div className="w-full max-w-[547px] pt-1">
                         <div>
                             <h1 className="font-poppins text-3xl sm:text-[41px] font-bold leading-[1.1] tracking-[-0.56px] text-[#090F15]">
@@ -312,7 +301,6 @@ export default function ProductDetailPage() {
                             )}
                         </div>
 
-                        {/* Header Pilih Ukuran + Size Guide + AI Size Advisor */}
                         <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
                             <span className="text-[16px] font-bold text-[#1E1E1E]">Pilih Ukuran</span>
 
@@ -337,7 +325,6 @@ export default function ProductDetailPage() {
                             </div>
                         </div>
 
-                        {/* Pil Ukuran Kapsul Dinamis */}
                         <div
                             className={`mt-5 grid gap-[10.5px] ${sizes.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'
                                 }`}
@@ -372,7 +359,6 @@ export default function ProductDetailPage() {
                             })}
                         </div>
 
-                        {/* Baris Jumlah */}
                         <div className="mt-7 flex items-center justify-between gap-4">
                             <span className="text-[16px] font-bold text-[#1E1E1E]">Jumlah</span>
 
@@ -403,7 +389,6 @@ export default function ProductDetailPage() {
                             </div>
                         </div>
 
-                        {/* Tombol Tambah ke Keranjang / Masuk untuk Membeli */}
                         <div className="mt-7">
                             <button
                                 type="button"
@@ -442,7 +427,6 @@ export default function ProductDetailPage() {
                             )}
                         </div>
 
-                        {/* Deskripsi Produk */}
                         <div className="mt-7">
                             <h2 className="text-[16px] font-bold text-[#1E1E1E] mb-4">
                                 Deskripsi Produk
@@ -471,7 +455,6 @@ export default function ProductDetailPage() {
                 </div>
             </div>
 
-            {/* Modal AI Size Advisor */}
             <AiSizeAdvisorModal
                 isOpen={isAiOpen}
                 onClose={() => setIsAiOpen(false)}
@@ -479,8 +462,6 @@ export default function ProductDetailPage() {
                 onRecommend={handleAiRecommend}
             />
 
-            {/* Modal Size Guide */}
-            {/* Modal Size Guide */}
             {isSizeGuideOpen && (
                 <div
                     className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"

@@ -6,7 +6,6 @@ export const getAdminToken = () => localStorage.getItem(TOKEN_KEY);
 export const setAdminToken = (token) => localStorage.setItem(TOKEN_KEY, token);
 export const clearAdminToken = () => localStorage.removeItem(TOKEN_KEY);
 
-// Cek masa berlaku di sisi browser. Keaslian token tetap diperiksa backend.
 export const hasValidAdminToken = () => {
     try {
         const payload = getAdminToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -33,7 +32,6 @@ api.interceptors.response.use(
         const isLogin = error.config?.url === '/auth/login';
         if (error.response?.status === 401 && !isLogin) {
             clearAdminToken();
-            // Pelanggan tidak perlu dilempar ke login admin
             if (window.location.pathname.startsWith('/admin')) {
                 window.location.assign('/admin/login');
             }

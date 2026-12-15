@@ -51,10 +51,8 @@ export default function HomePage() {
     const { products } = useOrders();
     const [homeMedia, setHomeMedia] = useState(() => loadHomeMedia());
 
-    // State transisi Hero (Crossfade Halus)
     const [heroIndex, setHeroIndex] = useState(0);
 
-    // State transisi Banner Tengah (Slide ke Samping Tanpa Putus)
     const [quoteSlide, setQuoteSlide] = useState(0);
     const [quoteAnimate, setQuoteAnimate] = useState(true);
 
@@ -66,7 +64,6 @@ export default function HomePage() {
         ? homeMedia.quoteImages
         : DEFAULT_HOME_MEDIA.quoteImages;
 
-    // Sinkron otomatis jika admin mengubah foto di halaman Tampilan Beranda
     useEffect(() => {
         const syncMedia = () => {
             setHomeMedia(loadHomeMedia());
@@ -85,7 +82,6 @@ export default function HomePage() {
         };
     }, []);
 
-    // Interval otomatis Hero Banner (Fade)
     useEffect(() => {
         if (heroImages.length <= 1) {
             setHeroIndex(0);
@@ -97,7 +93,6 @@ export default function HomePage() {
         return () => clearInterval(timer);
     }, [heroImages.length, homeMedia.heroInterval]);
 
-    // Interval otomatis Banner Tengah (Slide ke Samping)
     useEffect(() => {
         if (quoteImages.length <= 1) {
             setQuoteSlide(0);
@@ -110,7 +105,6 @@ export default function HomePage() {
         return () => clearInterval(timer);
     }, [quoteImages.length, homeMedia.quoteInterval]);
 
-    // Trik seamless loop: setelah slide sampai ke duplikat foto pertama, lompat balik ke 0 tanpa animasi
     useEffect(() => {
         if (quoteImages.length > 1 && quoteSlide === quoteImages.length) {
             const snap = setTimeout(() => {
@@ -137,14 +131,12 @@ export default function HomePage() {
         lookbookTrack.push(...rawLookbook);
     }
 
-    // Tambahkan duplikat foto pertama di ujung kanan khusus untuk slide mulus
     const quoteTrack =
         quoteImages.length > 1 ? [...quoteImages, quoteImages[0]] : quoteImages;
     const activeQuoteDot = quoteSlide % quoteImages.length;
 
     return (
         <div className="bg-white overflow-x-hidden">
-            {/* 1. LANDING / HERO SECTION (TRANSISI CROSSFADE HALUS) */}
             <section className="pt-[130px] sm:pt-[180px] pb-16 flex flex-col items-center">
                 <div className="relative w-full h-[460px] sm:h-[614px] overflow-hidden bg-neutral-900">
                     {heroImages.map((src, idx) => (
@@ -157,7 +149,6 @@ export default function HomePage() {
                         />
                     ))}
 
-                    {/* Overlay Judul TRUST & SONS + Tombol View Catalog */}
                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-4 text-center drop-shadow-[0_4px_4px_rgba(0,0,0,0.25)]">
                         <h1 className="sr-only">Trust &amp; Sons</h1>
                         <BrandLogo
@@ -174,7 +165,6 @@ export default function HomePage() {
                         </Link>
                     </div>
 
-                    {/* Indikator Titik Halus (hanya tampil jika foto > 1) */}
                     {heroImages.length > 1 && (
                         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2">
                             {heroImages.map((_, idx) => (
@@ -193,7 +183,6 @@ export default function HomePage() {
                     )}
                 </div>
 
-                {/* Find Us On + 3 Ikon Hitam */}
                 <div className="mt-14 flex flex-col items-center">
                     <p className="font-poppins text-[15px] font-normal text-black leading-[35px]">
                         Find Us On:
@@ -230,12 +219,9 @@ export default function HomePage() {
                 </div>
             </section>
 
-            {/* 2. GALERI LOOKBOOK + HOW TO ORDER MARQUEE + BANNER QUOTE SLIDE */}
             <section className="pb-16">
-                {/* Track Marquee Foto Berjalan Otomatis ke Kanan */}
                 <div className="w-full overflow-hidden py-2">
                     <div className="animate-marquee-right">
-                        {/* Set 1 */}
                         <div className="flex items-center gap-8 pr-8 shrink-0">
                             {lookbookTrack.map((src, idx) => (
                                 <div
@@ -252,7 +238,6 @@ export default function HomePage() {
                             ))}
                         </div>
 
-                        {/* Set 2 */}
                         <div className="flex items-center gap-8 pr-8 shrink-0" aria-hidden="true">
                             {lookbookTrack.map((src, idx) => (
                                 <div
@@ -271,7 +256,6 @@ export default function HomePage() {
                     </div>
                 </div>
 
-                {/* HOW TO ORDER (Naik di bawah Galeri + Marquee berjalan ke samping) */}
                 <div className="pt-16 pb-20 sm:pt-20 sm:pb-28 bg-white">
                     <div className="max-w-[1212px] mx-auto px-6 text-center">
                         <h2 className="font-poppins text-[24px] sm:text-[28.7px] font-bold text-[#090F15] leading-[43px] uppercase">
@@ -284,14 +268,12 @@ export default function HomePage() {
                             className="animate-marquee-right"
                             style={{ animationDuration: '28s', animationDirection: 'reverse' }}
                         >
-                            {/* Set 1 */}
                             <div className="flex items-center gap-16 sm:gap-28 lg:gap-[200px] pr-16 sm:pr-28 lg:pr-[200px] shrink-0 font-poppins text-[14px] sm:text-[15px] font-normal text-black whitespace-nowrap">
                                 {[...ORDER_STEPS, ...ORDER_STEPS].map((step, idx) => (
                                     <p key={`order-step-1-${idx}`}>{step}</p>
                                 ))}
                             </div>
 
-                            {/* Set 2 (Duplikat untuk loop mulus) */}
                             <div
                                 className="flex items-center gap-16 sm:gap-28 lg:gap-[200px] pr-16 sm:pr-28 lg:pr-[200px] shrink-0 font-poppins text-[14px] sm:text-[15px] font-normal text-black whitespace-nowrap"
                                 aria-hidden="true"
@@ -304,7 +286,6 @@ export default function HomePage() {
                     </div>
                 </div>
 
-                {/* Banner Tengah: NEW COLLECTION (TRANSISI SLIDE KE SAMPING) */}
                 <div className="relative w-full h-[240px] sm:h-[307px] bg-neutral-900 overflow-hidden">
                     <div
                         className={`flex h-full w-full ${quoteAnimate ? 'transition-transform duration-700 ease-in-out' : ''
@@ -322,14 +303,12 @@ export default function HomePage() {
                         ))}
                     </div>
 
-                    {/* Teks Tetap di Tengah */}
                     <div className="absolute inset-0 z-10 flex items-center justify-center px-4 pointer-events-none">
                         <h2 className="text-[28px] sm:text-[39px] font-normal text-white text-center leading-[63px] drop-shadow">
                             NEW COLLECTION
                         </h2>
                     </div>
 
-                    {/* Indikator Titik Halus */}
                     {quoteImages.length > 1 && (
                         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2">
                             {quoteImages.map((_, idx) => (
@@ -352,7 +331,6 @@ export default function HomePage() {
                 </div>
             </section>
 
-            {/* 3. HIGHLIGHT PRODUK: BEST SELLER (NAVY #161C40 + TEKSTUR FOTO) */}
             <section className="pt-4">
                 <div className="max-w-[1212px] mx-auto px-6 mb-10">
                     <h2 className="text-[32px] sm:text-[39px] font-bold text-black leading-tight">
@@ -376,7 +354,6 @@ export default function HomePage() {
                 </div>
             </section>
 
-            {/* 4. HIGHLIGHT PRODUK: NEW ARRIVALS (COKELAT #392D2D + TEKSTUR FOTO) */}
             <section className="pt-16">
                 <div className="max-w-[1212px] mx-auto px-6 mb-10">
                     <h2 className="text-[32px] sm:text-[39px] font-bold text-black leading-tight">
@@ -399,7 +376,6 @@ export default function HomePage() {
                     </div>
                 </div>
 
-                {/* Tombol Lihat Semua Produk (Kotak Garis Hitam) */}
                 <div className="pt-16 pb-20 flex justify-center px-6">
                     <Link
                         to="/katalog"
