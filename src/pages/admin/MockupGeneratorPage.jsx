@@ -133,6 +133,8 @@ export default function MockupGeneratorPage() {
     const [view, setView] = useState('front');
     const [extraNotes, setExtraNotes] = useState('');
     const [provider, setProvider] = useState('');
+    const [force, setForce] = useState(false);
+    const [seed, setSeed] = useState('');
 
     const [isGenerating, setIsGenerating] = useState(false);
     const [statusNote, setStatusNote] = useState('');
@@ -215,6 +217,10 @@ export default function MockupGeneratorPage() {
                 : null);
 
         const activeView = view || (previewSide === 'Belakang' ? 'back' : 'front');
+        const parsedSeed =
+            seed !== '' && !Number.isNaN(Number(seed))
+                ? Math.min(2147483647, Math.max(0, Math.floor(Number(seed))))
+                : undefined;
 
         try {
             const formData = new FormData();
@@ -253,6 +259,10 @@ export default function MockupGeneratorPage() {
             if (provider.trim()) {
                 formData.append('provider', provider.trim());
             }
+            formData.append('force', String(force));
+            if (parsedSeed !== undefined) {
+                formData.append('seed', String(parsedSeed));
+            }
 
             const res = await aiApi.createMockup(formData);
             const resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
@@ -282,6 +292,8 @@ export default function MockupGeneratorPage() {
                         view: activeView,
                         extra_notes: extraNotes.trim() || undefined,
                         provider: provider.trim() || undefined,
+                        force,
+                        seed: parsedSeed,
                     });
                     const applyUrls = extractMockupUrls(
                         applyRes.data,
@@ -625,12 +637,40 @@ export default function MockupGeneratorPage() {
                                 >
                                     <option value="">Default (.env / Kosong)</option>
                                     <option value="huggingface">huggingface</option>
+                                    <option value="cloudflare">cloudflare</option>
                                 </select>
                                 <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#141937] text-white flex items-center justify-center">
                                     <ChevronDown className="w-4 h-4" />
                                 </span>
                             </div>
                         </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                        <div>
+                            <label className="font-poppins block text-[14px] font-medium text-black mb-1">
+                                Seed (0 - 2147483647)
+                            </label>
+                            <input
+                                type="number"
+                                min={0}
+                                max={2147483647}
+                                value={seed}
+                                onChange={(e) => setSeed(e.target.value)}
+                                placeholder="Opsional (Hugging Face)"
+                                className="w-full h-[38px] rounded-full border border-[#141937] px-4 text-[14px] font-light text-[#090F15] bg-white focus:outline-none focus:ring-1 focus:ring-[#141937]"
+                            />
+                        </div>
+
+                        <label className="h-[38px] flex items-center gap-2.5 px-2 cursor-pointer select-none font-poppins text-[14px] font-medium text-black">
+                            <input
+                                type="checkbox"
+                                checked={force}
+                                onChange={(e) => setForce(e.target.checked)}
+                                className="w-4 h-4 rounded border-[#141937] accent-[#141937] cursor-pointer"
+                            />
+                            <span>Force (Generate ulang)</span>
+                        </label>
                     </div>
 
                     <div>
