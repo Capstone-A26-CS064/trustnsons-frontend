@@ -63,6 +63,12 @@ function dataUrlToFile(dataUrl, filename = 'image.png') {
 function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
     const payload = responseData?.data ?? responseData ?? {};
 
+    const imagesArray = Array.isArray(payload.images)
+        ? payload.images
+        : Array.isArray(payload.photos)
+            ? payload.photos
+            : [];
+
     const frontUrl =
         payload.front_image_url ||
         payload.frontImageUrl ||
@@ -72,6 +78,7 @@ function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
         payload.image_url ||
         payload.imageUrl ||
         payload.url ||
+        imagesArray[0] ||
         fallbackFront;
 
     const backUrl =
@@ -80,6 +87,7 @@ function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
         payload.back_url ||
         payload.backUrl ||
         payload.back ||
+        imagesArray[1] ||
         fallbackBack ||
         '';
 
@@ -117,6 +125,14 @@ export default function MockupGeneratorPage() {
     const [selectedProductId, setSelectedProductId] = useState(
         products[0]?.id || ''
     );
+    const [customProductName, setCustomProductName] = useState('');
+
+    // Field sesuai endpoint /v1/mockups
+    const [garmentType, setGarmentType] = useState('short-sleeve work shirt');
+    const [color, setColor] = useState('');
+    const [view, setView] = useState('front');
+    const [extraNotes, setExtraNotes] = useState('');
+    const [provider, setProvider] = useState('');
 
     const [isGenerating, setIsGenerating] = useState(false);
     const [statusNote, setStatusNote] = useState('');
@@ -143,6 +159,8 @@ export default function MockupGeneratorPage() {
     }, [history]);
 
     const selectedProduct = products.find((p) => p.id === selectedProductId);
+    const effectiveProductName =
+        selectedProduct?.name || customProductName.trim() || 'Produk Baru TNS';
 
     const handleFileChange = (side, e) => {
         const file = e.target.files?.[0];
@@ -176,22 +194,14 @@ export default function MockupGeneratorPage() {
             alert('Unggah foto tampak depan terlebih dahulu.');
             return;
         }
+        if (!effectiveProductName.trim()) {
+            alert('Nama produk wajib diisi.');
+            return;
+        }
 
         setIsGenerating(true);
         setSaveSuccess(false);
         setStatusNote('Mengirim permintaan ke AI Mockup Service...');
-
-        const productName = selectedProduct?.name || 'Produk Baru TNS';
-        const isUrlFront =
-            typeof rawFront === 'string' &&
-            (rawFront.startsWith('http://') ||
-                rawFront.startsWith('https://') ||
-                rawFront.startsWith('/'));
-        const isUrlBack =
-            typeof rawBack === 'string' &&
-            (rawBack.startsWith('http://') ||
-                rawBack.startsWith('https://') ||
-                rawBack.startsWith('/'));
 
         const effectiveFrontFile =
             frontFile ||
@@ -204,57 +214,74 @@ export default function MockupGeneratorPage() {
                 ? dataUrlToFile(rawBack, 'back-mockup.png')
                 : null);
 
+        const activeView = view || (previewSide === 'Belakang' ? 'back' : 'front');
+
         try {
-            let resultUrls = null;
+            const formData = new FormData();
 
             if (effectiveFrontFile) {
-                const formData = new FormData();
+                formData.append('photos', effectiveFrontFile);
                 formData.append('front_image', effectiveFrontFile);
-                formData.append('frontImage', effectiveFrontFile);
-                if (effectiveBackFile) {
-                    formData.append('back_image', effectiveBackFile);
-                    formData.append('backImage', effectiveBackFile);
-                }
-                if (selectedProductId) {
-                    formData.append('product_id', selectedProductId);
-                    formData.append('productId', selectedProductId);
-                }
-                formData.append('product_name', productName);
-                formData.append('productName', productName);
-
-                const res = await aiApi.createMockup(formData);
-                resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
-            } else if (isUrlFront) {
-                const res = await aiApi.applyMockup({
-                    product_id: selectedProductId || undefined,
-                    productId: selectedProductId || undefined,
-                    product_name: productName,
-                    mockup_image_url: rawFront,
-                    front_image_url: rawFront,
-                    back_image_url: isUrlBack ? rawBack : undefined,
-                });
-                resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
-            } else {
-                throw new Error('Perlu file gambar atau URL gambar yang valid.');
+            } else if (rawFront) {
+                formData.append('photos', rawFront);
+                formData.append('mockup_image_url', rawFront);
             }
+
+            if (effectiveBackFile) {
+                formData.append('photos', effectiveBackFile);
+                formData.append('back_image', effectiveBackFile);
+            } else if (rawBack) {
+                formData.append('photos', rawBack);
+            }
+
+            formData.append('product_name', effectiveProductName);
+            if (selectedProductId) {
+                formData.append('product_id', selectedProductId);
+            }
+            if (garmentType.trim()) {
+                formData.append('garment_type', garmentType.trim());
+            }
+            if (color.trim()) {
+                formData.append('color', color.trim());
+            }
+            if (activeView) {
+                formData.append('view', activeView);
+            }
+            if (extraNotes.trim()) {
+                formData.append('extra_notes', extraNotes.trim());
+            }
+            if (provider.trim()) {
+                formData.append('provider', provider.trim());
+            }
+
+            const res = await aiApi.createMockup(formData);
+            const resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
 
             setGeneratedMockup({
                 front: resultUrls.frontUrl,
                 back: resultUrls.backUrl,
-                productName,
+                productName: effectiveProductName,
             });
-            setPreviewSide('Depan');
+            setPreviewSide(activeView === 'back' ? 'Belakang' : 'Depan');
             setStatusNote('');
         } catch (primaryError) {
+            const isUrlFront =
+                typeof rawFront === 'string' &&
+                (rawFront.startsWith('http://') ||
+                    rawFront.startsWith('https://') ||
+                    rawFront.startsWith('/'));
+
             if (isUrlFront) {
                 try {
                     const applyRes = await aiApi.applyMockup({
                         product_id: selectedProductId || undefined,
-                        productId: selectedProductId || undefined,
-                        product_name: productName,
+                        product_name: effectiveProductName,
                         mockup_image_url: rawFront,
-                        front_image_url: rawFront,
-                        back_image_url: isUrlBack ? rawBack : undefined,
+                        garment_type: garmentType.trim() || undefined,
+                        color: color.trim() || undefined,
+                        view: activeView,
+                        extra_notes: extraNotes.trim() || undefined,
+                        provider: provider.trim() || undefined,
                     });
                     const applyUrls = extractMockupUrls(
                         applyRes.data,
@@ -265,9 +292,9 @@ export default function MockupGeneratorPage() {
                     setGeneratedMockup({
                         front: applyUrls.frontUrl,
                         back: applyUrls.backUrl,
-                        productName,
+                        productName: effectiveProductName,
                     });
-                    setPreviewSide('Depan');
+                    setPreviewSide(activeView === 'back' ? 'Belakang' : 'Depan');
                     setStatusNote('');
                     setIsGenerating(false);
                     return;
@@ -284,7 +311,7 @@ export default function MockupGeneratorPage() {
             setGeneratedMockup({
                 front: processedFront,
                 back: processedBack,
-                productName,
+                productName: effectiveProductName,
             });
             setPreviewSide('Depan');
             setStatusNote(
@@ -364,6 +391,9 @@ export default function MockupGeneratorPage() {
         setBackFile(null);
         if (item.productId) {
             setSelectedProductId(item.productId);
+        } else {
+            setSelectedProductId('');
+            setCustomProductName(item.label);
         }
         setPreviewSide('Depan');
         setSaveSuccess(false);
@@ -385,7 +415,7 @@ export default function MockupGeneratorPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[1.43fr_1fr] gap-7 items-stretch">
-                <div className="bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col justify-between gap-6">
+                <div className="bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col justify-between gap-5">
                     <h2 className="font-poppins text-xl sm:text-[25px] font-medium text-black leading-none">
                         1. Foto &amp; Pengaturan
                     </h2>
@@ -499,8 +529,8 @@ export default function MockupGeneratorPage() {
                     </div>
 
                     <div>
-                        <label className="font-poppins block text-[17px] font-medium text-black mb-2">
-                            Nama Produk
+                        <label className="font-poppins block text-[15px] font-medium text-black mb-1.5">
+                            Nama Produk <span className="text-red-600">*</span>
                         </label>
                         <div className="relative">
                             <select
@@ -519,6 +549,101 @@ export default function MockupGeneratorPage() {
                                 <ChevronDown className="w-4 h-4" />
                             </span>
                         </div>
+
+                        {!selectedProductId && (
+                            <input
+                                type="text"
+                                value={customProductName}
+                                onChange={(e) => setCustomProductName(e.target.value)}
+                                placeholder="Masukkan nama produk baru..."
+                                className="mt-2 w-full h-[38px] rounded-full border border-[#141937] px-4 text-[14px] font-light text-[#090F15] bg-white focus:outline-none focus:ring-1 focus:ring-[#141937]"
+                            />
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="font-poppins block text-[14px] font-medium text-black mb-1">
+                                Garment Type
+                            </label>
+                            <input
+                                type="text"
+                                value={garmentType}
+                                onChange={(e) => setGarmentType(e.target.value)}
+                                placeholder="short-sleeve work shirt"
+                                className="w-full h-[38px] rounded-full border border-[#141937] px-4 text-[14px] font-light text-[#090F15] bg-white focus:outline-none focus:ring-1 focus:ring-[#141937]"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="font-poppins block text-[14px] font-medium text-black mb-1">
+                                Color
+                            </label>
+                            <input
+                                type="text"
+                                value={color}
+                                onChange={(e) => setColor(e.target.value)}
+                                placeholder="string black stripes"
+                                className="w-full h-[38px] rounded-full border border-[#141937] px-4 text-[14px] font-light text-[#090F15] bg-white focus:outline-none focus:ring-1 focus:ring-[#141937]"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="font-poppins block text-[14px] font-medium text-black mb-1">
+                                View
+                            </label>
+                            <div className="relative">
+                                <select
+                                    value={view}
+                                    onChange={(e) => {
+                                        const nextView = e.target.value;
+                                        setView(nextView);
+                                        setPreviewSide(nextView === 'back' ? 'Belakang' : 'Depan');
+                                    }}
+                                    className="w-full h-[38px] rounded-full border border-[#141937] pl-4 pr-10 text-[14px] font-light text-[#090F15] bg-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#141937]"
+                                >
+                                    <option value="front">front</option>
+                                    <option value="back">back</option>
+                                </select>
+                                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#141937] text-white flex items-center justify-center">
+                                    <ChevronDown className="w-4 h-4" />
+                                </span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="font-poppins block text-[14px] font-medium text-black mb-1">
+                                Provider
+                            </label>
+                            <div className="relative">
+                                <select
+                                    value={provider}
+                                    onChange={(e) => setProvider(e.target.value)}
+                                    className="w-full h-[38px] rounded-full border border-[#141937] pl-4 pr-10 text-[14px] font-light text-[#090F15] bg-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#141937]"
+                                >
+                                    <option value="">Default (.env / Kosong)</option>
+                                    <option value="huggingface">huggingface</option>
+                                </select>
+                                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#141937] text-white flex items-center justify-center">
+                                    <ChevronDown className="w-4 h-4" />
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="font-poppins block text-[14px] font-medium text-black mb-1">
+                            Extra Notes
+                        </label>
+                        <input
+                            type="text"
+                            value={extraNotes}
+                            onChange={(e) => setExtraNotes(e.target.value)}
+                            placeholder="Catatan tambahan (opsional)..."
+                            className="w-full h-[38px] rounded-full border border-[#141937] px-4 text-[14px] font-light text-[#090F15] bg-white focus:outline-none focus:ring-1 focus:ring-[#141937]"
+                        />
                     </div>
 
                     <button
@@ -553,7 +678,10 @@ export default function MockupGeneratorPage() {
                                 <button
                                     key={side}
                                     type="button"
-                                    onClick={() => setPreviewSide(side)}
+                                    onClick={() => {
+                                        setPreviewSide(side);
+                                        setView(side === 'Belakang' ? 'back' : 'front');
+                                    }}
                                     className={`font-poppins px-4 h-full rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                                         active
                                             ? 'bg-[#141937] text-white'
