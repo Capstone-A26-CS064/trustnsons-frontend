@@ -3,6 +3,8 @@ import { X, Sparkles, AlertCircle } from 'lucide-react';
 import { aiApi, getErrorMessage } from '../../utils/api';
 
 export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
+    const [chestWidth, setChestWidth] = useState('');
+    const [shirtLength, setShirtLength] = useState('');
     const [height, setHeight] = useState('');
     const [weight, setWeight] = useState('');
     const [error, setError] = useState('');
@@ -75,26 +77,45 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
         setError('');
         setResult(null);
 
-        const h = Number(height);
-        const w = Number(weight);
+        const ld = Number(chestWidth);
+        const pb = Number(shirtLength);
 
-        if (!height || !weight || Number.isNaN(h) || Number.isNaN(w)) {
-            setError('Masukkan tinggi dan berat badan terlebih dahulu.');
+        if (!chestWidth || !shirtLength || Number.isNaN(ld) || Number.isNaN(pb)) {
+            setError('Masukkan lebar dada dan panjang baju terlebih dahulu.');
             return;
         }
-        if (h < 140 || h > 210 || w < 35 || w > 150) {
-            setError('Masukkan rentang wajar (tinggi 140–210 cm, berat 35–150 kg).');
+        if (ld < 35 || ld > 75 || pb < 50 || pb > 90) {
+            setError('Masukkan rentang wajar (lebar dada 35–75 cm, panjang baju 50–90 cm).');
             return;
+        }
+
+        const payload = {
+            lebar_dada_cm: ld,
+            panjang_baju_cm: pb,
+            fit_preference: 'regular',
+        };
+
+        if (height !== '') {
+            const h = Number(height);
+            if (Number.isNaN(h) || h < 140 || h > 210) {
+                setError('Tinggi badan harus berada di rentang 140–210 cm.');
+                return;
+            }
+            payload.tinggi_cm = h;
+        }
+
+        if (weight !== '') {
+            const w = Number(weight);
+            if (Number.isNaN(w) || w < 35 || w > 150) {
+                setError('Berat badan harus berada di rentang 35–150 kg.');
+                return;
+            }
+            payload.berat_kg = w;
         }
 
         setLoading(true);
         try {
-            const res = await aiApi.recommendSize({
-                tinggi_cm: h,
-                berat_kg: w,
-                fit_preference: 'regular',
-            });
-
+            const res = await aiApi.recommendSize(payload);
             const data = res?.data?.data?.ai_result ?? res?.data?.data ?? res?.data;
             setResult(data);
 
@@ -177,7 +198,7 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                             AI Size Advisor
                         </h2>
                         <p className="font-poppins text-xs sm:text-[15px] text-black leading-snug mt-0.5">
-                            Temukan ukuran paling pas berdasarkan tinggi &amp; berat badan Anda.
+                            Temukan ukuran paling pas berdasarkan lebar dada &amp; panjang baju Anda.
                         </p>
                     </div>
                 </div>
@@ -188,23 +209,53 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="font-poppins block text-xs sm:text-[14px] font-medium text-black mb-2">
-                                Tinggi Badan (cm)
+                                Lebar Dada (cm)
                             </label>
                             <input
                                 type="number"
-                                value={height}
-                                onChange={(e) => setHeight(e.target.value)}
-                                placeholder="Contoh: 172"
+                                step="any"
+                                value={chestWidth}
+                                onChange={(e) => setChestWidth(e.target.value)}
+                                placeholder="Contoh: 55"
                                 className="w-full h-[38px] rounded-[10px] border border-[#8C8E8D] px-3 text-sm text-black focus:outline-none focus:border-[#151B3B]"
                             />
                         </div>
 
                         <div>
                             <label className="font-poppins block text-xs sm:text-[14px] font-medium text-black mb-2">
-                                Berat Badan (kg)
+                                Panjang Baju (cm)
                             </label>
                             <input
                                 type="number"
+                                step="any"
+                                value={shirtLength}
+                                onChange={(e) => setShirtLength(e.target.value)}
+                                placeholder="Contoh: 67"
+                                className="w-full h-[38px] rounded-[10px] border border-[#8C8E8D] px-3 text-sm text-black focus:outline-none focus:border-[#151B3B]"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="font-poppins block text-xs sm:text-[14px] font-medium text-black mb-2">
+                                Tinggi Badan (cm) <span className="font-normal text-[#8C8E8D]">(opsional)</span>
+                            </label>
+                            <input
+                                type="number"
+                                step="any"
+                                value={height}
+                                onChange={(e) => setHeight(e.target.value)}
+                                placeholder="Contoh: 170"
+                                className="w-full h-[38px] rounded-[10px] border border-[#8C8E8D] px-3 text-sm text-black focus:outline-none focus:border-[#151B3B]"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="font-poppins block text-xs sm:text-[14px] font-medium text-black mb-2">
+                                Berat Badan (kg) <span className="font-normal text-[#8C8E8D]">(opsional)</span>
+                            </label>
+                            <input
+                                type="number"
+                                step="any"
                                 value={weight}
                                 onChange={(e) => setWeight(e.target.value)}
                                 placeholder="Contoh: 65"
@@ -258,7 +309,7 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                         )}
 
                         <p className="font-mono italic text-[10.5px] text-[#B3B3B3] text-center mt-3">
-                            *Data tinggi &amp; berat badan hanya diproses sementara dan tidak disimpan.
+                            *Data ukuran &amp; tubuh hanya diproses sementara dan tidak disimpan.
                         </p>
                     </div>
                 )}
