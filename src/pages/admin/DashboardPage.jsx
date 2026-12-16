@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
     ChevronDown,
     Plus,
-    ArrowRight,
     RefreshCw,
-    Download,
     Filter,
     TrendingUp,
     TrendingDown,
@@ -31,6 +28,7 @@ import {
     BatchRevenueBarChart,
     BatchPcsLineChart,
 } from '../../components/admin/BatchAnalyticsCharts';
+import SalesSummaryCard from '../../components/admin/SalesSummaryCard';
 import ModalCatatPesanan from '../../components/admin/ModalCatatPesanan';
 import ModalInputOngkir from '../../components/admin/ModalInputOngkir';
 
@@ -477,7 +475,7 @@ export default function DashboardPage() {
                             </div>
                         </div>
 
-\                        <div className="bg-white rounded-[18px] p-4 space-y-2.5 min-w-0">
+                        <div className="bg-white rounded-[18px] p-4 space-y-2.5 min-w-0">
                             <p className="font-poppins text-xs font-medium text-black">
                                 Pembeli Unik
                             </p>
@@ -515,6 +513,8 @@ export default function DashboardPage() {
                             </div>
                         </div>
                     </div>
+
+                    <SalesSummaryCard orders={orders} />
 
                     <section className="space-y-4">
                         <h2 className="font-poppins text-base sm:text-lg font-semibold text-[#141937]">
@@ -654,7 +654,7 @@ export default function DashboardPage() {
                                             className={`font-poppins px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                                                 activeTab === tab.key
                                                     ? 'bg-[#141937] text-white'
-                                                    : 'bg-[#E1E1D9]/60 text-[#141937] hover:bg-[#E1E1D9]'
+                                                    : 'bg-[#E1E1D9]/65 text-[#090F15] hover:bg-[#E1E1D9]'
                                             }`}
                                         >
                                             {tab.label}
@@ -665,37 +665,48 @@ export default function DashboardPage() {
                                 <button
                                     type="button"
                                     onClick={handleDownloadCsv}
-                                    className="font-poppins px-3.5 py-1.5 rounded-full border border-[#141937] text-[#141937] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#141937] hover:text-white transition-colors self-start sm:self-auto cursor-pointer"
+                                    className="font-poppins h-[34px] rounded-[9px] bg-[#141937] text-white px-3.5 text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity self-start sm:self-auto cursor-pointer"
                                 >
                                     <Download className="w-3.5 h-3.5" />
-                                    <span>Download CSV</span>
+                                    <span>Unduh CSV</span>
                                 </button>
                             </div>
 
                             {activeTab === 'summary' && (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-left border-collapse min-w-[520px]">
+                                    <table className="w-full text-left font-poppins text-xs">
                                         <thead>
-                                            <tr className="border-b border-[#D3D1CE] text-[11px] font-poppins font-semibold text-[#090F15]">
-                                                <th className="py-2.5 pr-4">Batch</th>
-                                                <th className="py-2.5 pr-4">Total Terjual (pcs)</th>
-                                                <th className="py-2.5 pr-4">Total Pendapatan</th>
-                                                <th className="py-2.5">Pembeli Unik</th>
+                                            <tr className="border-b border-[#D3D1CE] text-[#8C8E8D]">
+                                                <th className="py-2.5 pr-4 font-medium">Batch</th>
+                                                <th className="py-2.5 px-4 font-medium text-right">
+                                                    Total Terjual
+                                                </th>
+                                                <th className="py-2.5 px-4 font-medium text-right">
+                                                    Total Pendapatan
+                                                </th>
+                                                <th className="py-2.5 pl-4 font-medium text-right">
+                                                    Ukuran Terlaris
+                                                </th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-[#D3D1CE] text-xs text-[#090F15]">
-                                            {batchSummary.map((row) => (
-                                                <tr key={row.batch}>
-                                                    <td className="py-3 pr-4 font-semibold text-[#141937]">
-                                                        {row.batch}
+                                        <tbody>
+                                            {batchSummary.map((b) => (
+                                                <tr
+                                                    key={b.batch}
+                                                    className="border-b border-[#E1E1D9]/60 last:border-none"
+                                                >
+                                                    <td className="py-2.5 pr-4 font-medium text-[#141937]">
+                                                        {b.batch}
                                                     </td>
-                                                    <td className="py-3 pr-4">
-                                                        {row.totalPcs.toLocaleString('id-ID')} pcs
+                                                    <td className="py-2.5 px-4 text-right">
+                                                        {b.totalPcs} pcs
                                                     </td>
-                                                    <td className="py-3 pr-4 font-medium">
-                                                        {formatRupiah(row.totalRevenue)}
+                                                    <td className="py-2.5 px-4 text-right font-medium">
+                                                        {formatRupiah(b.totalRevenue)}
                                                     </td>
-                                                    <td className="py-3">{row.uniqueBuyers} orang</td>
+                                                    <td className="py-2.5 pl-4 text-right">
+                                                        {b.topSize}
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -705,88 +716,86 @@ export default function DashboardPage() {
 
                             {activeTab === 'combos' && (
                                 <div className="overflow-x-auto">
-                                    {combinations.length === 0 ? (
-                                        <p className="py-6 text-center text-xs text-[#8C8E8D]">
-                                            Tidak ada kombinasi warna yang tercatat pada periode ini.
-                                        </p>
-                                    ) : (
-                                        <table className="w-full text-left border-collapse min-w-[480px]">
-                                            <thead>
-                                                <tr className="border-b border-[#D3D1CE] text-[11px] font-poppins font-semibold text-[#090F15]">
-                                                    <th className="py-2.5 pr-4">Ukuran</th>
-                                                    <th className="py-2.5 pr-4">Warna</th>
-                                                    <th className="py-2.5 pr-4">Terjual (pcs)</th>
-                                                    <th className="py-2.5">Kontribusi (%)</th>
+                                    <table className="w-full text-left font-poppins text-xs">
+                                        <thead>
+                                            <tr className="border-b border-[#D3D1CE] text-[#8C8E8D]">
+                                                <th className="py-2.5 pr-4 font-medium">
+                                                    Kombinasi Ukuran – Warna
+                                                </th>
+                                                <th className="py-2.5 px-4 font-medium text-right">
+                                                    Terjual
+                                                </th>
+                                                <th className="py-2.5 pl-4 font-medium text-right">
+                                                    Pendapatan
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {combinations.map((combo) => (
+                                                <tr
+                                                    key={`${combo.size}-${combo.color}`}
+                                                    className="border-b border-[#E1E1D9]/60 last:border-none"
+                                                >
+                                                    <td className="py-2.5 pr-4 font-medium text-[#141937]">
+                                                        {combo.size} - {combo.color}
+                                                    </td>
+                                                    <td className="py-2.5 px-4 text-right">
+                                                        {combo.quantity} pcs
+                                                    </td>
+                                                    <td className="py-2.5 pl-4 text-right">
+                                                        {formatRupiah(combo.revenue)}
+                                                    </td>
                                                 </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-[#D3D1CE] text-xs text-[#090F15]">
-                                                {combinations.map((c) => (
-                                                    <tr key={`${c.size}-${c.color}`}>
-                                                        <td className="py-2.5 pr-4 font-semibold">
-                                                            {c.size}
-                                                        </td>
-                                                        <td className="py-2.5 pr-4">{c.color}</td>
-                                                        <td className="py-2.5 pr-4">{c.quantity} pcs</td>
-                                                        <td className="py-2.5">{c.pct}%</td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    )}
+                                            ))}
+                                        </tbody>
+                                    </table>
                                 </div>
                             )}
 
                             {activeTab === 'transactions' && (
-                                <div className="overflow-x-auto max-h-[340px] overflow-y-auto">
-                                    <table className="w-full text-left border-collapse min-w-[780px]">
-                                        <thead className="sticky top-0 bg-white">
-                                            <tr className="border-b border-[#D3D1CE] text-[11px] font-poppins font-semibold text-[#090F15]">
-                                                <th className="py-2.5 pr-3">Batch</th>
-                                                <th className="py-2.5 pr-3">ID Pesanan</th>
-                                                <th className="py-2.5 pr-3">Tanggal</th>
-                                                <th className="py-2.5 pr-3">Pelanggan</th>
-                                                <th className="py-2.5 pr-3">Produk</th>
-                                                <th className="py-2.5 pr-3">Ukuran</th>
-                                                <th className="py-2.5 pr-3">Warna</th>
-                                                <th className="py-2.5 pr-3">Qty</th>
-                                                <th className="py-2.5 pr-3">Total</th>
-                                                <th className="py-2.5">Status</th>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left font-poppins text-xs">
+                                        <thead>
+                                            <tr className="border-b border-[#D3D1CE] text-[#8C8E8D]">
+                                                <th className="py-2.5 pr-3 font-medium">ID</th>
+                                                <th className="py-2.5 px-3 font-medium">Batch</th>
+                                                <th className="py-2.5 px-3 font-medium">Produk</th>
+                                                <th className="py-2.5 px-3 font-medium">Varian</th>
+                                                <th className="py-2.5 px-3 font-medium text-right">
+                                                    Qty
+                                                </th>
+                                                <th className="py-2.5 px-3 font-medium text-right">
+                                                    Subtotal
+                                                </th>
+                                                <th className="py-2.5 pl-3 font-medium text-right">
+                                                    Status
+                                                </th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-[#D3D1CE] text-[11.5px] text-[#090F15]">
-                                            {filteredRows.map((row, idx) => (
-                                                <tr key={`${row.orderId}-${row.productName}-${row.size}-${idx}`}>
-                                                    <td className="py-2.5 pr-3 font-medium text-[#141937] whitespace-nowrap">
-                                                        {row.batch}
+                                        <tbody>
+                                            {filteredRows.map((row, index) => (
+                                                <tr
+                                                    key={`${row.orderId || row.id || index}-${index}`}
+                                                    className="border-b border-[#E1E1D9]/60 last:border-none"
+                                                >
+                                                    <td className="py-2.5 pr-3 font-medium text-[#141937]">
+                                                        {row.orderId || row.id || '-'}
                                                     </td>
-                                                    <td className="py-2.5 pr-3 whitespace-nowrap">
-                                                        {row.orderId}
+                                                    <td className="py-2.5 px-3">{row.batch || '-'}</td>
+                                                    <td className="py-2.5 px-3">
+                                                        {row.productName || row.name || '-'}
                                                     </td>
-                                                    <td className="py-2.5 pr-3 whitespace-nowrap text-[#8C8E8D]">
-                                                        {row.date}
+                                                    <td className="py-2.5 px-3">
+                                                        {[row.size, row.color].filter(Boolean).join(' / ') || '-'}
                                                     </td>
-                                                    <td className="py-2.5 pr-3 whitespace-nowrap">
-                                                        {row.customerName}
+                                                    <td className="py-2.5 px-3 text-right">
+                                                        {row.quantity ?? row.qty ?? 0}
                                                     </td>
-                                                    <td className="py-2.5 pr-3">{row.productName}</td>
-                                                    <td className="py-2.5 pr-3 font-semibold">
-                                                        {row.size}
+                                                    <td className="py-2.5 px-3 text-right font-medium">
+                                                        {formatRupiah(row.subtotal ?? row.revenue ?? 0)}
                                                     </td>
-                                                    <td className="py-2.5 pr-3">{row.color}</td>
-                                                    <td className="py-2.5 pr-3">{row.quantity}</td>
-                                                    <td className="py-2.5 pr-3 whitespace-nowrap font-medium">
-                                                        {formatRupiah(row.totalPrice)}
-                                                    </td>
-                                                    <td className="py-2.5 whitespace-nowrap">
-                                                        <span
-                                                            className={`font-poppins text-[9.5px] px-2.5 py-0.5 rounded-full text-white ${
-                                                                row.isUnpicked
-                                                                    ? 'bg-[#A99F44]'
-                                                                    : 'bg-[#578A56]'
-                                                            }`}
-                                                        >
-                                                            {row.pickupStatus}
-                                                        </span>
+                                                    <td className="py-2.5 pl-3 text-right">
+                                                        {row.status || row.rawStatus || '-'}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -799,205 +808,18 @@ export default function DashboardPage() {
                 </>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-7 bg-white rounded-[18px] p-5">
-                    <div className="flex items-center justify-between pb-2.5 border-b border-black">
-                        <h2 className="font-poppins text-xs font-medium text-black">
-                            Pesanan Terbaru Masuk
-                        </h2>
-                        <Link
-                            to="/admin/pesanan"
-                            className="font-poppins text-[11px] font-light text-black inline-flex items-center gap-1 hover:underline"
-                        >
-                            <span>Lihat Semua</span>
-                            <ArrowRight className="w-3 h-3" />
-                        </Link>
-                    </div>
-
-                    {orders.length === 0 ? (
-                        <p className="py-10 text-center text-xs text-[#8C8E8D] font-poppins">
-                            Belum ada pesanan masuk.
-                        </p>
-                    ) : (
-                        <div className="overflow-x-auto mt-3">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="border-b border-[#D3D1CE] text-[11px] font-medium text-[#090F15]">
-                                        <th className="py-2.5 pr-3">ID Pesanan</th>
-                                        <th className="py-2.5 pr-3">Pelanggan</th>
-                                        <th className="py-2.5 pr-3">Batch</th>
-                                        <th className="py-2.5 pr-3">Total</th>
-                                        <th className="py-2.5 pr-3">Status</th>
-                                        <th className="py-2.5 text-right">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#D3D1CE] text-[11px] text-[#090F15]">
-                                    {orders.slice(0, 5).map((order) => {
-                                        const subtotal = (order.items || []).reduce(
-                                            (sum, it) => sum + it.price * it.qty,
-                                            0
-                                        );
-                                        const orderBatches = Array.from(
-                                            new Set(
-                                                (order.items || [])
-                                                    .map((it) => it.batchName || 'Batch 1')
-                                                    .filter(Boolean)
-                                            )
-                                        ).join(', ');
-                                        const isLunas = order.paymentStatus === 'Lunas';
-
-                                        return (
-                                            <tr key={order.id}>
-                                                <td className="py-3 pr-3 font-normal whitespace-nowrap">
-                                                    {order.id}
-                                                </td>
-                                                <td className="py-3 pr-3 whitespace-nowrap">
-                                                    {order.customer?.name}
-                                                </td>
-                                                <td className="py-3 pr-3 whitespace-nowrap text-[#718495] font-medium">
-                                                    {orderBatches || 'Batch 1'}
-                                                </td>
-                                                <td className="py-3 pr-3 whitespace-nowrap">
-                                                    {formatRupiah(subtotal)}
-                                                </td>
-                                                <td className="py-3 pr-3 whitespace-nowrap">
-                                                    <span
-                                                        className={`font-poppins text-white text-[9px] px-2.5 py-0.5 rounded-full ${
-                                                            order.status === 'Dibatalkan'
-                                                                ? 'bg-[#AE292C]'
-                                                                : isLunas
-                                                                  ? 'bg-[#578A56]'
-                                                                  : 'bg-[#A99F44]'
-                                                        }`}
-                                                    >
-                                                        {order.status}
-                                                    </span>
-                                                </td>
-                                                <td className="py-3 text-right whitespace-nowrap">
-                                                    {order.status === 'Menunggu Ongkir' ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setSelectedOrderForOngkir(order)
-                                                            }
-                                                            className="font-poppins w-[106px] py-1 rounded-[3px] border border-[#10162E] bg-white text-[#10162E] text-[9px] font-normal hover:bg-[#10162E] hover:text-white transition-colors cursor-pointer"
-                                                        >
-                                                            Input Ongkir
-                                                        </button>
-                                                    ) : order.status === 'Menunggu Bayar' ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleConfirmPayment(order.id)
-                                                            }
-                                                            className="font-poppins w-[106px] py-1 rounded-[3px] bg-[#10162E] text-white text-[9px] font-normal hover:opacity-90 transition-opacity cursor-pointer"
-                                                        >
-                                                            Konfirmasi Lunas
-                                                        </button>
-                                                    ) : order.status === 'Diproses' ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleInputResi(order.id)
-                                                            }
-                                                            className="font-poppins w-[106px] py-1 rounded-[3px] border border-[#10162E] bg-white text-[#10162E] text-[9px] font-normal hover:bg-[#10162E] hover:text-white transition-colors cursor-pointer"
-                                                        >
-                                                            Input Resi
-                                                        </button>
-                                                    ) : order.status === 'Dikirim' ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleMarkCompleted(order.id)
-                                                            }
-                                                            className="font-poppins w-[106px] py-1 rounded-[3px] border border-[#10162E] bg-white text-[#10162E] text-[9px] font-normal hover:bg-[#10162E] hover:text-white transition-colors cursor-pointer"
-                                                        >
-                                                            Tandai Selesai
-                                                        </button>
-                                                    ) : (
-                                                        <span className="italic text-[10px] text-[#8C8E8D]">
-                                                            {order.status}
-                                                        </span>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-
-                <div className="lg:col-span-5 bg-white rounded-[18px] p-5">
-                    <div className="flex items-center justify-between pb-2.5 border-b border-black">
-                        <h2 className="font-poppins text-xs font-medium text-black">
-                            Peringatan Stok Menipis
-                        </h2>
-                        <Link
-                            to="/admin/produk"
-                            className="font-poppins text-[11px] font-light text-black inline-flex items-center gap-1 hover:underline"
-                        >
-                            <span>Kelola</span>
-                            <ArrowRight className="w-3 h-3" />
-                        </Link>
-                    </div>
-
-                    {lowStockItems.length === 0 ? (
-                        <p className="py-10 text-center text-xs text-[#8C8E8D] font-poppins">
-                            Semua stok varian produk masih aman (&gt; 3 pcs).
-                        </p>
-                    ) : (
-                        <div className="divide-y divide-[#D3D1CE]">
-                            {lowStockItems.slice(0, 5).map((item) => (
-                                <div
-                                    key={item.id}
-                                    className="py-3 flex items-center justify-between gap-3"
-                                >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <img
-                                            src={item.image}
-                                            alt={item.name}
-                                            className="w-[48px] h-[48px] rounded-md object-cover bg-[#F5F5F4] shrink-0"
-                                        />
-                                        <div className="min-w-0">
-                                            <p className="text-[11px] font-extrabold text-[#090F15] truncate">
-                                                {item.name}
-                                            </p>
-                                            <p className="text-[10px] font-light text-[#090F15] mt-0.5">
-                                                Ukuran: {item.size}
-                                                {item.batchName ? ` • ${item.batchName}` : ''}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {item.qty === 0 ? (
-                                        <span className="font-poppins bg-[#D3D1CE] text-white text-[9px] px-2.5 py-0.5 rounded-full shrink-0">
-                                            Habis
-                                        </span>
-                                    ) : (
-                                        <span className="font-poppins bg-[#A60F0F] text-white text-[9px] px-2.5 py-0.5 rounded-full shrink-0">
-                                            Sisa {item.qty}
-                                        </span>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {showCatatModal && (
-                <ModalCatatPesanan
-                    isOpen={showCatatModal}
-                    onClose={() => setShowCatatModal(false)}
-                />
-            )}
+            <ModalCatatPesanan
+                isOpen={showCatatModal}
+                onClose={() => setShowCatatModal(false)}
+                onConfirmPayment={handleConfirmPayment}
+                onInputResi={handleInputResi}
+                onMarkCompleted={handleMarkCompleted}
+                onOpenOngkir={(order) => setSelectedOrderForOngkir(order)}
+            />
 
             <ModalInputOngkir
                 order={selectedOrderForOngkir}
                 onClose={() => setSelectedOrderForOngkir(null)}
-                onSave={updateOrder}
             />
         </div>
     );
