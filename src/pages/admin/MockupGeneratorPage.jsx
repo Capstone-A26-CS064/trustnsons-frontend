@@ -9,7 +9,7 @@ import {
     Loader2,
 } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
-import { getErrorMessage } from '../../utils/api';
+import { aiApi, getErrorMessage } from '../../utils/api';
 
 const STORAGE_KEY = 'tns_ai_mockups';
 
@@ -47,6 +47,45 @@ function processImageToStudioPng(dataUrl) {
     });
 }
 
+function dataUrlToFile(dataUrl, filename = 'image.png') {
+    const arr = dataUrl.split(',');
+    const mimeMatch = arr[0]?.match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const bstr = atob(arr[1] || '');
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new File([u8arr], filename, { type: mime });
+}
+
+function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
+    const payload = responseData?.data ?? responseData ?? {};
+
+    const frontUrl =
+        payload.front_image_url ||
+        payload.frontImageUrl ||
+        payload.front_url ||
+        payload.frontUrl ||
+        payload.front ||
+        payload.image_url ||
+        payload.imageUrl ||
+        payload.url ||
+        fallbackFront;
+
+    const backUrl =
+        payload.back_image_url ||
+        payload.backImageUrl ||
+        payload.back_url ||
+        payload.backUrl ||
+        payload.back ||
+        fallbackBack ||
+        '';
+
+    return { frontUrl, backUrl };
+}
+
 export default function MockupGeneratorPage() {
     const { products, saveProduct } = useOrders();
 
@@ -73,11 +112,14 @@ export default function MockupGeneratorPage() {
 
     const [rawFront, setRawFront] = useState(products[0]?.image || '');
     const [rawBack, setRawBack] = useState('');
+    const [frontFile, setFrontFile] = useState(null);
+    const [backFile, setBackFile] = useState(null);
     const [selectedProductId, setSelectedProductId] = useState(
         products[0]?.id || ''
     );
 
     const [isGenerating, setIsGenerating] = useState(false);
+    const [statusNote, setStatusNote] = useState('');
     const [previewSide, setPreviewSide] = useState('Depan');
     const [generatedMockup, setGeneratedMockup] = useState(() => ({
         front: products[0]?.image || '',
@@ -110,6 +152,12 @@ export default function MockupGeneratorPage() {
             return;
         }
 
+        if (side === 'front') {
+            setFrontFile(file);
+        } else {
+            setBackFile(file);
+        }
+
         const reader = new FileReader();
         reader.onload = () => {
             if (side === 'front') {
@@ -131,20 +179,103 @@ export default function MockupGeneratorPage() {
 
         setIsGenerating(true);
         setSaveSuccess(false);
+        setStatusNote('Mengirim permintaan ke AI Mockup Service...');
 
-        await new Promise((r) => setTimeout(r, 900));
-        const processedFront = await processImageToStudioPng(rawFront);
-        const processedBack = rawBack
-            ? await processImageToStudioPng(rawBack)
-            : '';
+        const productName = selectedProduct?.name || 'Produk Baru TNS';
+        const effectiveFrontFile =
+            frontFile ||
+            (rawFront.startsWith('data:')
+                ? dataUrlToFile(rawFront, 'front-mockup.png')
+                : null);
+        const effectiveBackFile =
+            backFile ||
+            (rawBack && rawBack.startsWith('data:')
+                ? dataUrlToFile(rawBack, 'back-mockup.png')
+                : null);
 
-        setGeneratedMockup({
-            front: processedFront,
-            back: processedBack,
-            productName: selectedProduct?.name || 'Produk Baru TNS',
-        });
-        setPreviewSide('Depan');
-        setIsGenerating(false);
+        try {
+            let resultUrls = null;
+
+            if (effectiveFrontFile) {
+                const formData = new FormData();
+                formData.append('front_image', effectiveFrontFile);
+                formData.append('frontImage', effectiveFrontFile);
+                if (effectiveBackFile) {
+                    formData.append('back_image', effectiveBackFile);
+                    formData.append('backImage', effectiveBackFile);
+                }
+                if (selectedProductId) {
+                    formData.append('product_id', selectedProductId);
+                    formData.append('productId', selectedProductId);
+                }
+                formData.append('product_name', productName);
+                formData.append('productName', productName);
+
+                const res = await aiApi.createMockup(formData);
+                resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
+            } else {
+                const res = await aiApi.applyMockup({
+                    product_id: selectedProductId || undefined,
+                    productId: selectedProductId || undefined,
+                    product_name: productName,
+                    front_image: rawFront,
+                    frontImage: rawFront,
+                    back_image: rawBack || undefined,
+                    backImage: rawBack || undefined,
+                });
+                resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
+            }
+
+            setGeneratedMockup({
+                front: resultUrls.frontUrl,
+                back: resultUrls.backUrl,
+                productName,
+            });
+            setPreviewSide('Depan');
+            setStatusNote('');
+        } catch (primaryError) {
+            try {
+                const fallbackRes = await aiApi.applyMockup({
+                    product_id: selectedProductId || undefined,
+                    productId: selectedProductId || undefined,
+                    product_name: productName,
+                    front_image: rawFront,
+                    frontImage: rawFront,
+                    back_image: rawBack || undefined,
+                    backImage: rawBack || undefined,
+                });
+                const fallbackUrls = extractMockupUrls(
+                    fallbackRes.data,
+                    rawFront,
+                    rawBack
+                );
+
+                setGeneratedMockup({
+                    front: fallbackUrls.frontUrl,
+                    back: fallbackUrls.backUrl,
+                    productName,
+                });
+                setPreviewSide('Depan');
+                setStatusNote('');
+            } catch {
+                const processedFront = await processImageToStudioPng(rawFront);
+                const processedBack = rawBack
+                    ? await processImageToStudioPng(rawBack)
+                    : '';
+
+                setGeneratedMockup({
+                    front: processedFront,
+                    back: processedBack,
+                    productName,
+                });
+                setPreviewSide('Depan');
+                setStatusNote(
+                    `${getErrorMessage(primaryError)} — menggunakan pemrosesan studio lokal.`
+                );
+            }
+        } finally {
+            setIsGenerating(false);
+        }
     };
 
     const handleDownloadPng = () => {
@@ -166,7 +297,8 @@ export default function MockupGeneratorPage() {
     const handleSaveMockup = async () => {
         if (!generatedMockup.front) return;
 
-        const label = selectedProduct?.name || generatedMockup.productName || 'Mockup TNS';
+        const label =
+            selectedProduct?.name || generatedMockup.productName || 'Mockup TNS';
         const newItem = {
             id: `mockup-${Date.now()}`,
             productId: selectedProduct?.id || '',
@@ -179,7 +311,9 @@ export default function MockupGeneratorPage() {
             }),
         };
 
-        setHistory((prev) => [newItem, ...prev.filter((h) => h.label !== label)].slice(0, 6));
+        setHistory((prev) =>
+            [newItem, ...prev.filter((h) => h.label !== label)].slice(0, 6)
+        );
 
         if (selectedProduct) {
             try {
@@ -209,11 +343,14 @@ export default function MockupGeneratorPage() {
         });
         setRawFront(item.front);
         setRawBack(item.back && item.back !== item.front ? item.back : '');
+        setFrontFile(null);
+        setBackFile(null);
         if (item.productId) {
             setSelectedProductId(item.productId);
         }
         setPreviewSide('Depan');
         setSaveSuccess(false);
+        setStatusNote('');
     };
 
     const activePreviewImage =
@@ -251,7 +388,10 @@ export default function MockupGeneratorPage() {
                                     <div className="w-full flex justify-end">
                                         <button
                                             type="button"
-                                            onClick={() => setRawFront('')}
+                                            onClick={() => {
+                                                setRawFront('');
+                                                setFrontFile(null);
+                                            }}
                                             className="text-[#8C8E8D] hover:text-black transition-colors cursor-pointer"
                                             title="Hapus foto tampak depan"
                                         >
@@ -300,7 +440,10 @@ export default function MockupGeneratorPage() {
                                     <div className="w-full flex justify-end">
                                         <button
                                             type="button"
-                                            onClick={() => setRawBack('')}
+                                            onClick={() => {
+                                                setRawBack('');
+                                                setBackFile(null);
+                                            }}
                                             className="text-[#8C8E8D] hover:text-black transition-colors cursor-pointer"
                                             title="Hapus foto tampak belakang"
                                         >
@@ -394,10 +537,11 @@ export default function MockupGeneratorPage() {
                                     key={side}
                                     type="button"
                                     onClick={() => setPreviewSide(side)}
-                                    className={`font-poppins px-4 h-full rounded-full text-[11px] font-medium transition-colors cursor-pointer ${active
+                                    className={`font-poppins px-4 h-full rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                                        active
                                             ? 'bg-[#141937] text-white'
                                             : 'text-[#141937] hover:bg-[#141937]/5'
-                                        }`}
+                                    }`}
                                 >
                                     {side}
                                 </button>
@@ -410,7 +554,7 @@ export default function MockupGeneratorPage() {
                             <div className="flex flex-col items-center gap-2 text-[#141937]">
                                 <Loader2 className="w-7 h-7 animate-spin" />
                                 <p className="font-poppins text-xs text-[#8C8E8D]">
-                                    Merapikan latar &amp; pencahayaan studio...
+                                    {statusNote || 'Merapikan latar & pencahayaan studio...'}
                                 </p>
                             </div>
                         ) : activePreviewImage ? (
@@ -427,6 +571,12 @@ export default function MockupGeneratorPage() {
                             </p>
                         )}
                     </div>
+
+                    {statusNote && !isGenerating && (
+                        <p className="w-full font-poppins text-[11px] text-[#8C8E8D] text-center">
+                            {statusNote}
+                        </p>
+                    )}
 
                     <div className="w-full flex items-center justify-end gap-2.5">
                         <button
