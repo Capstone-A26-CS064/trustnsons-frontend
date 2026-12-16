@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Sparkles, AlertCircle } from 'lucide-react';
+import { aiApi, getErrorMessage } from '../../utils/api';
 
 export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
     const [height, setHeight] = useState('');
     const [weight, setWeight] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    const [recommendedSize, setRecommendedSize] = useState('');
+    const [result, setResult] = useState(null);
 
     const [position, setPosition] = useState({ x: 0, y: 0 });
     const [isDragging, setIsDragging] = useState(false);
@@ -20,6 +21,7 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
         if (isOpen) {
             setPosition({ x: 0, y: 0 });
             setIsDragging(false);
+            setError('');
         }
     }, [isOpen]);
 
@@ -68,10 +70,10 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
         setIsDragging(false);
     };
 
-    const handlePredict = (e) => {
+    const handlePredict = async (e) => {
         e.preventDefault();
         setError('');
-        setRecommendedSize('');
+        setResult(null);
 
         const h = Number(height);
         const w = Number(weight);
@@ -80,30 +82,45 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
             setError('Masukkan tinggi dan berat badan terlebih dahulu.');
             return;
         }
-        if (h < 130 || h > 220 || w < 30 || w > 160) {
-            setError('Masukkan rentang wajar (tinggi 130–220 cm, berat 30–160 kg).');
+        if (h < 140 || h > 210 || w < 35 || w > 150) {
+            setError('Masukkan rentang wajar (tinggi 140–210 cm, berat 35–150 kg).');
             return;
         }
 
         setLoading(true);
-        setTimeout(() => {
-            const score = (h - 150) * 0.55 + (w - 45) * 0.7;
-            let size = 'M';
-            if (score < 16) size = 'S';
-            else if (score < 32) size = 'M';
-            else if (score < 48) size = 'L';
-            else size = 'XL';
+        try {
+            const res = await aiApi.recommendSize({
+                tinggi_cm: h,
+                berat_kg: w,
+                fit_preference: 'regular',
+            });
 
-            setRecommendedSize(size);
-            if (onRecommend) onRecommend(size);
+            const data = res?.data?.data?.ai_result ?? res?.data?.data ?? res?.data;
+            setResult(data);
+
+            const pickedSize =
+                data?.ukuran_utama ||
+                (Array.isArray(data?.rentang_ukuran) ? data.rentang_ukuran.join(' / ') : '');
+            if (pickedSize && onRecommend) {
+                onRecommend(pickedSize);
+            }
+        } catch (err) {
+            setError(getErrorMessage ? getErrorMessage(err) : 'Gagal mengambil rekomendasi ukuran.');
+        } finally {
             setLoading(false);
-        }, 450);
+        }
     };
 
     const handleClose = () => {
         setError('');
         onClose();
     };
+
+    const displaySize = result
+        ? result.mode === 'dua_ukuran' && Array.isArray(result.rentang_ukuran) && result.rentang_ukuran.length > 0
+            ? result.rentang_ukuran.join(' / ')
+            : result.ukuran_utama || '-'
+        : '';
 
     return (
         <div
@@ -213,18 +230,32 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     </button>
                 </form>
 
-                {recommendedSize && (
+                {result && (
                     <div className="mt-5">
                         <hr className="border-t border-[#8C8E8D] mb-4" />
 
-                        <div className="w-full h-[75px] rounded-[20px] bg-[#E1E1D9] flex items-center justify-center gap-5 px-5">
-                            <span className="font-poppins text-sm font-light text-black">
-                                Rekomendasi Ukuran Anda:
-                            </span>
-                            <span className="font-poppins text-[36px] font-bold text-[#718495] leading-none">
-                                {recommendedSize}
-                            </span>
-                        </div>
+                        {result.tersedia === false || result.mode === 'tidak_tersedia' ? (
+                            <div className="w-full rounded-[20px] bg-[#E1E1D9] p-4 text-center">
+                                <p className="font-poppins text-sm font-medium text-black">
+                                    {result.pesan || 'Ukuran di luar rentang yang tersedia.'}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="w-full min-h-[75px] rounded-[20px] bg-[#E1E1D9] flex items-center justify-center gap-5 px-5 py-3">
+                                <span className="font-poppins text-sm font-light text-black">
+                                    Rekomendasi Ukuran Anda:
+                                </span>
+                                <span className="font-poppins text-[36px] font-bold text-[#718495] leading-none">
+                                    {displaySize}
+                                </span>
+                            </div>
+                        )}
+
+                        {result.catatan && (
+                            <p className="font-poppins text-xs text-[#555] text-center mt-2">
+                                {result.catatan}
+                            </p>
+                        )}
 
                         <p className="font-mono italic text-[10.5px] text-[#B3B3B3] text-center mt-3">
                             *Data tinggi &amp; berat badan hanya diproses sementara dan tidak disimpan.
