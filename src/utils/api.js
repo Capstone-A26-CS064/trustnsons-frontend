@@ -15,8 +15,13 @@ export const hasValidAdminToken = () => {
     }
 };
 
+const resolvedBaseUrl =
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    'http://localhost:5000/api/v1';
+
 export const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1',
+    baseURL: resolvedBaseUrl.replace(/\/+$/, ''),
     timeout: 60000,
 });
 
@@ -41,4 +46,20 @@ api.interceptors.response.use(
 );
 
 export const getErrorMessage = (error) =>
-    error.response?.data?.message || 'Tidak bisa terhubung ke server. Coba lagi.';
+    error.response?.data?.message ||
+    error.response?.data?.detail ||
+    'Tidak bisa terhubung ke server. Coba lagi.';
+
+// Helper pemanggilan AI melalui backend Express
+export const aiApi = {
+    getProviders: () => api.get('/ai/providers'),
+    recommendSize: (payload) => api.post('/ai/size-recommendation', payload),
+    createMockup: (formData) =>
+        api.post('/ai/mockups', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 330000,
+        }),
+    applyMockup: (payload) => api.post('/ai/apply-mockup', payload),
+    generateSalesSummary: (payload) => api.post('/ai/sales-summary', payload),
+    getLogs: (limit = 20) => api.get('/ai/logs', { params: { limit } }),
+};
