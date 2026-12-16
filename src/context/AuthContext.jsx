@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { setAdminToken } from '../services/api'; // sesuaikan path relatif ke api.js jika berbeda
 
 const AuthContext = createContext();
+
+const ADMIN_TOKEN_KEY = 'tns_admin_token';
+const CUSTOMER_TOKEN_KEY = 'tns_customer_token';
+const CUSTOMER_USER_KEY = 'tns_customer_user';
 
 const rawBaseUrl = (
   import.meta.env.VITE_API_URL || 'https://trustnsons-backend.vercel.app'
@@ -77,7 +80,7 @@ async function postAuth(endpoint, body) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('tns_customer_user');
+      const saved = localStorage.getItem(CUSTOMER_USER_KEY);
       if (!saved) return null;
       const parsed = JSON.parse(saved);
       if (!parsed) return null;
@@ -93,10 +96,10 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (user) {
-      localStorage.setItem('tns_customer_user', JSON.stringify(user));
+      localStorage.setItem(CUSTOMER_USER_KEY, JSON.stringify(user));
     } else {
-      localStorage.removeItem('tns_customer_user');
-      localStorage.removeItem('tns_customer_token');
+      localStorage.removeItem(CUSTOMER_USER_KEY);
+      localStorage.removeItem(CUSTOMER_TOKEN_KEY);
     }
   }, [user]);
 
@@ -114,7 +117,6 @@ export function AuthProvider({ children }) {
         password,
       });
     } catch (customerErr) {
-      // Jika bukan email/telepon (misal username admin) atau akun admin terpisah di /auth/login
       if (!isEmail && !isPhone) {
         data = await postAuth('/auth/login', {
           username: clean,
@@ -134,14 +136,14 @@ export function AuthProvider({ children }) {
 
     if (authenticatedUser.role === 'admin') {
       if (token) {
-        setAdminToken(token);
+        localStorage.setItem(ADMIN_TOKEN_KEY, token);
       }
       setUser(null);
       return authenticatedUser;
     }
 
     if (token) {
-      localStorage.setItem('tns_customer_token', token);
+      localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
     }
 
     setUser(authenticatedUser);
@@ -164,7 +166,7 @@ export function AuthProvider({ children }) {
 
     const token = data?.token || data?.data?.token;
     if (token) {
-      localStorage.setItem('tns_customer_token', token);
+      localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
     }
 
     const registeredUser = normalizeAccount(data) || {
@@ -181,7 +183,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    localStorage.removeItem('tns_customer_token');
+    localStorage.removeItem(CUSTOMER_TOKEN_KEY);
     setUser(null);
   };
 
