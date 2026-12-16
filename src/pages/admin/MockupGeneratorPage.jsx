@@ -182,14 +182,25 @@ export default function MockupGeneratorPage() {
         setStatusNote('Mengirim permintaan ke AI Mockup Service...');
 
         const productName = selectedProduct?.name || 'Produk Baru TNS';
+        const isUrlFront =
+            typeof rawFront === 'string' &&
+            (rawFront.startsWith('http://') ||
+                rawFront.startsWith('https://') ||
+                rawFront.startsWith('/'));
+        const isUrlBack =
+            typeof rawBack === 'string' &&
+            (rawBack.startsWith('http://') ||
+                rawBack.startsWith('https://') ||
+                rawBack.startsWith('/'));
+
         const effectiveFrontFile =
             frontFile ||
-            (rawFront.startsWith('data:')
+            (typeof rawFront === 'string' && rawFront.startsWith('data:')
                 ? dataUrlToFile(rawFront, 'front-mockup.png')
                 : null);
         const effectiveBackFile =
             backFile ||
-            (rawBack && rawBack.startsWith('data:')
+            (typeof rawBack === 'string' && rawBack.startsWith('data:')
                 ? dataUrlToFile(rawBack, 'back-mockup.png')
                 : null);
 
@@ -213,17 +224,18 @@ export default function MockupGeneratorPage() {
 
                 const res = await aiApi.createMockup(formData);
                 resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
-            } else {
+            } else if (isUrlFront) {
                 const res = await aiApi.applyMockup({
                     product_id: selectedProductId || undefined,
                     productId: selectedProductId || undefined,
                     product_name: productName,
-                    front_image: rawFront,
-                    frontImage: rawFront,
-                    back_image: rawBack || undefined,
-                    backImage: rawBack || undefined,
+                    mockup_image_url: rawFront,
+                    front_image_url: rawFront,
+                    back_image_url: isUrlBack ? rawBack : undefined,
                 });
                 resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
+            } else {
+                throw new Error('Perlu file gambar atau URL gambar yang valid.');
             }
 
             setGeneratedMockup({
@@ -234,45 +246,50 @@ export default function MockupGeneratorPage() {
             setPreviewSide('Depan');
             setStatusNote('');
         } catch (primaryError) {
-            try {
-                const fallbackRes = await aiApi.applyMockup({
-                    product_id: selectedProductId || undefined,
-                    productId: selectedProductId || undefined,
-                    product_name: productName,
-                    front_image: rawFront,
-                    frontImage: rawFront,
-                    back_image: rawBack || undefined,
-                    backImage: rawBack || undefined,
-                });
-                const fallbackUrls = extractMockupUrls(
-                    fallbackRes.data,
-                    rawFront,
-                    rawBack
-                );
+            if (isUrlFront) {
+                try {
+                    const applyRes = await aiApi.applyMockup({
+                        product_id: selectedProductId || undefined,
+                        productId: selectedProductId || undefined,
+                        product_name: productName,
+                        mockup_image_url: rawFront,
+                        front_image_url: rawFront,
+                        back_image_url: isUrlBack ? rawBack : undefined,
+                    });
+                    const applyUrls = extractMockupUrls(
+                        applyRes.data,
+                        rawFront,
+                        rawBack
+                    );
 
-                setGeneratedMockup({
-                    front: fallbackUrls.frontUrl,
-                    back: fallbackUrls.backUrl,
-                    productName,
-                });
-                setPreviewSide('Depan');
-                setStatusNote('');
-            } catch {
-                const processedFront = await processImageToStudioPng(rawFront);
-                const processedBack = rawBack
-                    ? await processImageToStudioPng(rawBack)
-                    : '';
-
-                setGeneratedMockup({
-                    front: processedFront,
-                    back: processedBack,
-                    productName,
-                });
-                setPreviewSide('Depan');
-                setStatusNote(
-                    `${getErrorMessage(primaryError)} — menggunakan pemrosesan studio lokal.`
-                );
+                    setGeneratedMockup({
+                        front: applyUrls.frontUrl,
+                        back: applyUrls.backUrl,
+                        productName,
+                    });
+                    setPreviewSide('Depan');
+                    setStatusNote('');
+                    setIsGenerating(false);
+                    return;
+                } catch {
+                    // lanjut ke pemrosesan studio lokal
+                }
             }
+
+            const processedFront = await processImageToStudioPng(rawFront);
+            const processedBack = rawBack
+                ? await processImageToStudioPng(rawBack)
+                : '';
+
+            setGeneratedMockup({
+                front: processedFront,
+                back: processedBack,
+                productName,
+            });
+            setPreviewSide('Depan');
+            setStatusNote(
+                `${getErrorMessage(primaryError)} — menggunakan pemrosesan studio lokal.`
+            );
         } finally {
             setIsGenerating(false);
         }
