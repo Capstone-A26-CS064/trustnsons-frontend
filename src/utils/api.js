@@ -8,22 +8,45 @@ export const clearAdminToken = () => localStorage.removeItem(TOKEN_KEY);
 
 export const hasValidAdminToken = () => {
     try {
-        const payload = getAdminToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const token = getAdminToken();
+        if (!token) return false;
+        const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
         return JSON.parse(atob(payload)).exp * 1000 > Date.now();
     } catch {
         return false;
     }
 };
 
-const envApiUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
-if (!envApiUrl && !import.meta.env.DEV) {
+const rawEnvUrl = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    (import.meta.env.DEV ? 'http://localhost:5000/api/v1' : '')
+).trim();
+
+const normalizedRootUrl = rawEnvUrl
+    .replace(/\/+$/, '')
+    .replace(/\/api\/v1$/i, '');
+
+if (!normalizedRootUrl && !import.meta.env.DEV) {
     console.error('VITE_API_URL belum diatur untuk build produksi.');
 }
-const resolvedBaseUrl =
-    envApiUrl || (import.meta.env.DEV ? 'http://localhost:5000/api/v1' : '');
+
+const resolvedBaseUrl = normalizedRootUrl ? `${normalizedRootUrl}/api/v1` : '';
+
+export function buildApiUrl(path) {
+    const cleanPath = String(path || '')
+        .trim()
+        .replace(/^\/+/, '')
+        .replace(/^api\/v1\//i, '');
+
+    if (!normalizedRootUrl) {
+        return `/api/v1/${cleanPath}`;
+    }
+    return `${normalizedRootUrl}/api/v1/${cleanPath}`;
+}
 
 export const api = axios.create({
-    baseURL: resolvedBaseUrl.replace(/\/+$/, ''),
+    baseURL: resolvedBaseUrl,
     timeout: 60000,
 });
 
