@@ -36,12 +36,18 @@ export default function AuthPage() {
 
         setSubmitting(true);
         try {
-            await login({
+            const loggedInUser = await login({
                 identifier: cleanIdentifier,
                 password: loginPassword,
             });
             setLoginPassword('');
-            navigate(redirectTo, { replace: true });
+
+            const targetRoute =
+                loggedInUser?.role === 'admin'
+                    ? (String(redirectTo).startsWith('/admin') ? redirectTo : '/admin')
+                    : redirectTo;
+
+            navigate(targetRoute, { replace: true });
         } catch (err) {
             setError(err?.message || 'Akun tidak ditemukan atau kata sandi salah.');
         } finally {
@@ -54,7 +60,7 @@ export default function AuthPage() {
         setError('');
 
         const cleanName = fullName.trim();
-        const cleanPhone = phone.trim();
+        const cleanPhone = phone.trim().replace(/(?!^\+)[^\d]/g, '');
         const cleanEmail = email.trim();
 
         if (!cleanName || !cleanPhone || !cleanEmail) {

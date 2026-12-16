@@ -1,32 +1,60 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { setAdminToken } from '../services/api'; // sesuaikan path relatif ke api.js jika berbeda
 
 const AuthContext = createContext();
 
-const API_BASE_URL = (
+const rawBaseUrl = (
   import.meta.env.VITE_API_URL || 'https://trustnsons-backend.vercel.app'
-).replace(/\/+$/, '');
+)
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api\/v1$/i, '');
+
+const API_BASE_URL = `${rawBaseUrl}/api/v1`;
 
 const makeUserId = (raw) => String(raw || '').trim().toLowerCase();
 
-const normalizeCustomer = (payload) => {
-  const raw = payload?.user || payload?.customer || payload?.data?.user || payload;
-  if (!raw) return null;
+const normalizeAccount = (payload) => {
+  const root = payload?.data || payload;
+  const raw =
+    root?.user ||
+    root?.customer ||
+    root?.admin ||
+    root;
+
+  if (!raw || typeof raw !== 'object') return null;
+
+  const role = String(
+    raw.role ||
+    root?.role ||
+    (root?.admin ? 'admin' : 'customer')
+  ).toLowerCase();
 
   const email = raw.email || '';
   const phone = raw.phone || '';
-  const name = raw.name || (email ? email.split('@')[0] : 'Pelanggan T&S');
+  const username = raw.username || '';
+  const name =
+    raw.name ||
+    username ||
+    (email ? email.split('@')[0] : role === 'admin' ? 'Admin T&S' : 'Pelanggan T&S');
 
   return {
-    id: raw.id || makeUserId(email || phone || name),
+    id: raw.id || makeUserId(email || phone || username || name),
     name,
+    username,
     email,
     phone,
-    role: raw.role || 'customer',
+    role,
   };
 };
 
 async function postAuth(endpoint, body) {
-  const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const cleanEndpoint = `/${String(endpoint || '')
+    .trim()
+    .replace(/^\/+/, '')
+    .replace(/^api\/v1\//i, '')}`;
+
+  const res = await fetch(`${API_BASE_URL}${cleanEndpoint}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -55,7 +83,8 @@ export function AuthProvider({ children }) {
       if (!parsed) return null;
       return {
         ...parsed,
-        id: parsed.id || makeUserId(parsed.email || parsed.phone || parsed.name),
+        id: parsed.id || makeUserId(parsed.email || parsed.phone || parsed.username || parsed.name),
+        role: String(parsed.role || 'customer').toLowerCase(),
       };
     } catch {
       return null;
@@ -73,24 +102,46 @@ export function AuthProvider({ children }) {
 
   const login = async ({ identifier, password }) => {
     const clean = String(identifier || '').trim();
-    const isPhone = /^(\+62|62|08)/.test(clean);
+    const isEmail = clean.includes('@');
+    const isPhone = !isEmail && /^\+?[\d\s()-]{8,20}$/.test(clean);
 
-    // Sesuaikan path endpoint login customer dengan route di backend Anda
-    const data = await postAuth('/api/v1/auth/customer/login', {
-      identifier: clean,
-      email: isPhone ? '' : clean,
-      phone: isPhone ? clean : '',
-      password,
-    });
-
-    const token = data?.token || data?.data?.token;
-    if (token) {
-      localStorage.setItem('tns_customer_token', token);
+    let data;
+    try {
+      data = await postAuth('/auth/customer/login', {
+        identifier: clean,
+        email: isEmail ? clean : '',
+        phone: isPhone ? clean.replace(/(?!^\+)[^\d]/g, '') : '',
+        password,
+      });
+    } catch (customerErr) {
+      // Jika bukan email/telepon (misal username admin) atau akun admin terpisah di /auth/login
+      if (!isEmail && !isPhone) {
+        data = await postAuth('/auth/login', {
+          username: clean,
+          password,
+        });
+      } else {
+        throw customerErr;
+      }
     }
 
-    const authenticatedUser = normalizeCustomer(data);
+    const token = data?.token || data?.data?.token;
+    const authenticatedUser = normalizeAccount(data);
+
     if (!authenticatedUser) {
       throw new Error('Data akun tidak valid dari server.');
+    }
+
+    if (authenticatedUser.role === 'admin') {
+      if (token) {
+        setAdminToken(token);
+      }
+      setUser(null);
+      return authenticatedUser;
+    }
+
+    if (token) {
+      localStorage.setItem('tns_customer_token', token);
     }
 
     setUser(authenticatedUser);
@@ -100,10 +151,11 @@ export function AuthProvider({ children }) {
   const register = async ({ name, email, phone, password }) => {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim();
-    const cleanPhone = String(phone || '').trim();
+    const cleanPhone = String(phone || '')
+      .trim()
+      .replace(/(?!^\+)[^\d]/g, '');
 
-    // Sesuaikan path endpoint register customer dengan route di backend Anda
-    const data = await postAuth('/api/v1/auth/customer/register', {
+    const data = await postAuth('/auth/customer/register', {
       name: cleanName,
       email: cleanEmail,
       phone: cleanPhone,
@@ -115,9 +167,10 @@ export function AuthProvider({ children }) {
       localStorage.setItem('tns_customer_token', token);
     }
 
-    const registeredUser = normalizeCustomer(data) || {
+    const registeredUser = normalizeAccount(data) || {
       id: makeUserId(cleanEmail || cleanPhone),
       name: cleanName,
+      username: '',
       email: cleanEmail,
       phone: cleanPhone,
       role: 'customer',
