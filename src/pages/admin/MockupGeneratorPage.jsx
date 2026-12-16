@@ -12,6 +12,9 @@ import { useOrders } from '../../context/OrderContext';
 import { aiApi, getErrorMessage } from '../../utils/api';
 
 const STORAGE_KEY = 'tns_ai_mockups';
+const MAX_DIMENSION = 1600;
+const MIN_SHORT_SIDE = 512;
+const MAX_TOTAL_UPLOAD_BYTES = 3.5 * 1024 * 1024;
 
 function processImageToStudioPng(dataUrl) {
     return new Promise((resolve) => {
@@ -88,8 +91,91 @@ async function resolveImageToFile(src, fallbackName = 'mockup-image.png') {
     }
 }
 
+function compressImageForUpload(file, fallbackName = 'mockup.jpg') {
+    return new Promise((resolve) => {
+        if (!(file instanceof File)) {
+            resolve(file);
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = () => {
+            URL.revokeObjectURL(objectUrl);
+
+            const origW = img.naturalWidth || img.width || 512;
+            const origH = img.naturalHeight || img.height || 512;
+            const shortSide = Math.min(origW, origH);
+            const longSide = Math.max(origW, origH);
+
+            let scale = 1;
+            if (longSide > MAX_DIMENSION) {
+                scale = MAX_DIMENSION / longSide;
+            }
+            if (shortSide * scale < MIN_SHORT_SIDE && shortSide >= MIN_SHORT_SIDE) {
+                scale = MIN_SHORT_SIDE / shortSide;
+            }
+
+            const targetW = Math.max(1, Math.round(origW * scale));
+            const targetH = Math.max(1, Math.round(origH * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                resolve(file);
+                return;
+            }
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            const tryQuality = (quality) =>
+                new Promise((resBlob) => canvas.toBlob(resBlob, 'image/jpeg', quality));
+
+            (async () => {
+                let quality = 0.85;
+                let blob = await tryQuality(quality);
+
+                while (blob && blob.size > MAX_TOTAL_UPLOAD_BYTES && quality > 0.5) {
+                    quality = Number((quality - 0.1).toFixed(2));
+                    blob = await tryQuality(quality);
+                }
+
+                if (!blob) {
+                    resolve(file);
+                    return;
+                }
+
+                const cleanBase = (file.name || fallbackName).replace(/\.[^.]+$/, '');
+                resolve(
+                    new File([blob], `${cleanBase}.jpg`, {
+                        type: 'image/jpeg',
+                        lastModified: Date.now(),
+                    })
+                );
+            })();
+        };
+
+        img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(file);
+        };
+
+        img.src = objectUrl;
+    });
+}
+
 function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
-    const payload = responseData?.data ?? responseData ?? {};
+    const payload =
+        responseData?.data?.ai_result ??
+        responseData?.data ??
+        responseData ??
+        {};
 
     const imagesArray = Array.isArray(payload.images)
         ? payload.images
@@ -119,7 +205,23 @@ function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
         fallbackBack ||
         '';
 
-    return { frontUrl, backUrl };
+    return {
+        frontUrl,
+        backUrl,
+        meta: {
+            provider: payload.provider ?? null,
+            model: payload.model ?? null,
+            seed: payload.seed ?? null,
+            cached: payload.cached ?? null,
+            status: payload.status ?? null,
+        },
+    };
+}
+
+function formatTimer(seconds) {
+    const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const secs = String(seconds % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
 }
 
 export default function MockupGeneratorPage() {
@@ -165,7 +267,11 @@ export default function MockupGeneratorPage() {
     const [seed, setSeed] = useState('');
 
     const [isGenerating, setIsGenerating] = useState(false);
+    const [elapsedSec, setElapsedSec] = useState(0);
     const [statusNote, setStatusNote] = useState('');
+    const [isLocalFallback, setIsLocalFallback] = useState(false);
+    const [mockupMeta, setMockupMeta] = useState(null);
+    const [imageLoadError, setImageLoadError] = useState(false);
     const [previewSide, setPreviewSide] = useState('Depan');
     const [generatedMockup, setGeneratedMockup] = useState(() => ({
         front: products[0]?.image || '',
@@ -188,6 +294,17 @@ export default function MockupGeneratorPage() {
         }
     }, [history]);
 
+    useEffect(() => {
+        if (!isGenerating) {
+            setElapsedSec(0);
+            return;
+        }
+        const timerId = setInterval(() => {
+            setElapsedSec((prev) => prev + 1);
+        }, 1000);
+        return () => clearInterval(timerId);
+    }, [isGenerating]);
+
     const selectedProduct = products.find((p) => p.id === selectedProductId);
     const effectiveProductName =
         selectedProduct?.name || customProductName.trim() || 'Produk Baru TNS';
@@ -195,8 +312,8 @@ export default function MockupGeneratorPage() {
     const handleFileChange = (side, e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (file.size > 5 * 1024 * 1024) {
-            alert('Ukuran foto maksimal 5MB.');
+        if (file.size > 8 * 1024 * 1024) {
+            alert('Ukuran foto maksimal 8MB.');
             return;
         }
 
@@ -214,12 +331,14 @@ export default function MockupGeneratorPage() {
                 setRawBack(reader.result);
             }
             setSaveSuccess(false);
+            setImageLoadError(false);
         };
         reader.readAsDataURL(file);
         e.target.value = '';
     };
 
     const handleGenerate = async () => {
+        if (isGenerating) return;
         if (!rawFront) {
             alert('Unggah foto tampak depan terlebih dahulu.');
             return;
@@ -231,7 +350,9 @@ export default function MockupGeneratorPage() {
 
         setIsGenerating(true);
         setSaveSuccess(false);
-        setStatusNote('Menyiapkan file & mengirim ke AI Mockup Service...');
+        setIsLocalFallback(false);
+        setImageLoadError(false);
+        setStatusNote('Menyiapkan & mengompres foto sebelum dikirim ke AI Mockup Service...');
 
         const activeView = view || (previewSide === 'Belakang' ? 'back' : 'front');
         const parsedSeed =
@@ -239,16 +360,37 @@ export default function MockupGeneratorPage() {
                 ? Math.min(2147483647, Math.max(0, Math.floor(Number(seed))))
                 : undefined;
 
-        const resolvedFrontFile =
+        const rawFrontSource =
             frontFile || (await resolveImageToFile(rawFront, 'front-mockup.png'));
-        const resolvedBackFile =
+        const rawBackSource =
             backFile ||
             (rawBack ? await resolveImageToFile(rawBack, 'back-mockup.png') : null);
 
-        if (!resolvedFrontFile) {
+        if (!rawFrontSource) {
             setIsGenerating(false);
+            setIsLocalFallback(true);
             setStatusNote(
                 'Gagal membaca file gambar tampak depan. Silakan unggah ulang file gambar.'
+            );
+            return;
+        }
+
+        const resolvedFrontFile = await compressImageForUpload(
+            rawFrontSource,
+            'front-mockup.jpg'
+        );
+        const resolvedBackFile = rawBackSource
+            ? await compressImageForUpload(rawBackSource, 'back-mockup.jpg')
+            : null;
+
+        const totalUploadBytes =
+            (resolvedFrontFile?.size || 0) + (resolvedBackFile?.size || 0);
+
+        if (totalUploadBytes > MAX_TOTAL_UPLOAD_BYTES) {
+            setIsGenerating(false);
+            setIsLocalFallback(true);
+            setStatusNote(
+                'Ukuran total foto masih melebihi batas aman upload (3,5 MB). Gunakan foto dengan resolusi/ukuran lebih kecil.'
             );
             return;
         }
@@ -292,47 +434,11 @@ export default function MockupGeneratorPage() {
                 back: resultUrls.backUrl,
                 productName: effectiveProductName,
             });
+            setMockupMeta(resultUrls.meta);
+            setIsLocalFallback(false);
             setPreviewSide(activeView === 'back' ? 'Belakang' : 'Depan');
             setStatusNote('');
         } catch (primaryError) {
-            const isUrlFront =
-                typeof rawFront === 'string' &&
-                (rawFront.startsWith('http://') || rawFront.startsWith('https://'));
-
-            if (isUrlFront) {
-                try {
-                    const applyRes = await aiApi.applyMockup({
-                        product_id: selectedProductId || undefined,
-                        product_name: effectiveProductName,
-                        mockup_image_url: rawFront,
-                        garment_type: garmentType.trim() || undefined,
-                        color: color.trim() || undefined,
-                        view: activeView,
-                        extra_notes: extraNotes.trim() || undefined,
-                        provider: provider.trim() || undefined,
-                        force,
-                        seed: parsedSeed,
-                    });
-                    const applyUrls = extractMockupUrls(
-                        applyRes.data,
-                        rawFront,
-                        rawBack
-                    );
-
-                    setGeneratedMockup({
-                        front: applyUrls.frontUrl,
-                        back: applyUrls.backUrl,
-                        productName: effectiveProductName,
-                    });
-                    setPreviewSide(activeView === 'back' ? 'Belakang' : 'Depan');
-                    setStatusNote('');
-                    setIsGenerating(false);
-                    return;
-                } catch {
-                    // lanjut ke pemrosesan studio lokal
-                }
-            }
-
             const processedFront = await processImageToStudioPng(rawFront);
             const processedBack = rawBack
                 ? await processImageToStudioPng(rawBack)
@@ -343,29 +449,48 @@ export default function MockupGeneratorPage() {
                 back: processedBack,
                 productName: effectiveProductName,
             });
+            setMockupMeta(null);
+            setIsLocalFallback(true);
             setPreviewSide('Depan');
-            setStatusNote(
-                `${getErrorMessage(primaryError)} — menggunakan pemrosesan studio lokal.`
-            );
+            setStatusNote(getErrorMessage(primaryError));
         } finally {
             setIsGenerating(false);
         }
     };
 
-    const handleDownloadPng = () => {
+    const handleDownloadPng = async () => {
         const activeSrc =
             previewSide === 'Depan' ? generatedMockup.front : generatedMockup.back;
         if (!activeSrc) return;
 
-        const link = document.createElement('a');
-        link.href = activeSrc;
         const safeName = (generatedMockup.productName || 'mockup-tns')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-');
-        link.download = `${safeName}-${previewSide.toLowerCase()}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const filename = `${safeName}-${previewSide.toLowerCase()}.png`;
+
+        try {
+            const response = await fetch(activeSrc);
+            if (!response.ok) throw new Error('Gagal mengunduh gambar');
+            const blob = await response.blob();
+            const blobUrl = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        } catch {
+            const link = document.createElement('a');
+            link.href = activeSrc;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
     };
 
     const handleSaveMockup = async () => {
@@ -427,6 +552,7 @@ export default function MockupGeneratorPage() {
         }
         setPreviewSide('Depan');
         setSaveSuccess(false);
+        setImageLoadError(false);
         setStatusNote('');
     };
 
@@ -713,7 +839,7 @@ export default function MockupGeneratorPage() {
                         {isGenerating ? (
                             <>
                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                <span>Memproses Mockup...</span>
+                                <span>Membuat mockup... {formatTimer(elapsedSec)}</span>
                             </>
                         ) : (
                             <>
@@ -728,6 +854,28 @@ export default function MockupGeneratorPage() {
                     <h2 className="font-poppins w-full text-xl sm:text-[25px] font-medium text-black leading-none">
                         2. Hasil Mockup Katalog
                     </h2>
+
+                    <div className="w-full flex items-center justify-between gap-2">
+                        <span
+                            className={`font-poppins text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
+                                isLocalFallback
+                                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                    : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                            }`}
+                        >
+                            {isLocalFallback ? 'Pratinjau lokal — BUKAN hasil AI' : 'Hasil AI'}
+                        </span>
+
+                        {!isLocalFallback && mockupMeta?.provider && (
+                            <span className="font-poppins text-[11px] text-[#8C8E8D] truncate">
+                                {mockupMeta.provider}
+                                {mockupMeta.seed !== null && mockupMeta.seed !== undefined
+                                    ? ` • seed ${mockupMeta.seed}`
+                                    : ''}
+                                {mockupMeta.status ? ` • ${mockupMeta.status}` : ''}
+                            </span>
+                        )}
+                    </div>
 
                     <div className="h-[30px] rounded-full border border-[#141937] p-1 inline-flex items-center gap-1">
                         {['Depan', 'Belakang'].map((side) => {
@@ -756,14 +904,32 @@ export default function MockupGeneratorPage() {
                         {isGenerating ? (
                             <div className="flex flex-col items-center gap-2 text-[#141937]">
                                 <Loader2 className="w-7 h-7 animate-spin" />
-                                <p className="font-poppins text-xs text-[#8C8E8D]">
-                                    {statusNote || 'Merapikan latar & pencahayaan studio...'}
+                                <p className="font-poppins text-xs text-[#8C8E8D] text-center">
+                                    {statusNote || 'Merapikan latar & pencahayaan studio...'}{' '}
+                                    ({formatTimer(elapsedSec)})
                                 </p>
+                            </div>
+                        ) : imageLoadError ? (
+                            <div className="flex flex-col items-center gap-2 text-center px-4">
+                                <p className="font-poppins text-xs text-red-700">
+                                    Gambar tidak bisa dimuat.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setImageLoadError(false);
+                                        handleGenerate();
+                                    }}
+                                    className="font-poppins px-3 py-1 rounded-full bg-[#141937] text-white text-xs cursor-pointer"
+                                >
+                                    Coba lagi
+                                </button>
                             </div>
                         ) : activePreviewImage ? (
                             <img
                                 src={activePreviewImage}
                                 alt={`Hasil Mockup ${previewSide}`}
+                                onError={() => setImageLoadError(true)}
                                 className="max-w-full max-h-full object-contain rounded-[14px]"
                             />
                         ) : (
@@ -776,9 +942,20 @@ export default function MockupGeneratorPage() {
                     </div>
 
                     {statusNote && !isGenerating && (
-                        <p className="w-full font-poppins text-[11px] text-[#8C8E8D] text-center">
-                            {statusNote}
-                        </p>
+                        <div className="w-full rounded-[14px] bg-red-50 border border-red-200 p-3 flex flex-col items-center gap-2 text-center">
+                            <p className="font-poppins text-[11.5px] text-red-700">
+                                {statusNote}
+                            </p>
+                            {isLocalFallback && (
+                                <button
+                                    type="button"
+                                    onClick={handleGenerate}
+                                    className="font-poppins px-3.5 py-1 rounded-full bg-[#141937] text-white text-xs font-medium hover:opacity-90 cursor-pointer"
+                                >
+                                    Coba lagi
+                                </button>
+                            )}
+                        </div>
                     )}
 
                     <div className="w-full flex items-center justify-end gap-2.5">

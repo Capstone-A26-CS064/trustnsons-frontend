@@ -15,10 +15,12 @@ export const hasValidAdminToken = () => {
     }
 };
 
+const envApiUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+if (!envApiUrl && !import.meta.env.DEV) {
+    console.error('VITE_API_URL belum diatur untuk build produksi.');
+}
 const resolvedBaseUrl =
-    import.meta.env.VITE_API_URL ||
-    import.meta.env.VITE_API_BASE_URL ||
-    'http://localhost:5000/api/v1';
+    envApiUrl || (import.meta.env.DEV ? 'http://localhost:5000/api/v1' : '');
 
 export const api = axios.create({
     baseURL: resolvedBaseUrl.replace(/\/+$/, ''),
@@ -61,6 +63,6 @@ export const aiApi = {
         }),
     applyMockup: (payload) => api.post('/ai/apply-mockup', payload),
     generateSalesSummary: (payload) =>
-      api.post('/ai/sales-summary', payload, { timeout: 75000 }),
+        api.post('/ai/sales-summary', payload, { timeout: 75000 }),
     getLogs: (limit = 20) => api.get('/ai/logs', { params: { limit } }),
 };
