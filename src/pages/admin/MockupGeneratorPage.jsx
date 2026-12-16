@@ -60,6 +60,34 @@ function dataUrlToFile(dataUrl, filename = 'image.png') {
     return new File([u8arr], filename, { type: mime });
 }
 
+async function resolveImageToFile(src, fallbackName = 'mockup-image.png') {
+    if (!src) return null;
+    if (src instanceof File) return src;
+
+    if (typeof src === 'string' && src.startsWith('data:')) {
+        return dataUrlToFile(src, fallbackName);
+    }
+
+    try {
+        const targetUrl =
+            typeof src === 'string' && src.startsWith('/')
+                ? `${window.location.origin}${src}`
+                : src;
+
+        const response = await fetch(targetUrl);
+        if (!response.ok) return null;
+
+        const blob = await response.blob();
+        const mimeType = blob.type || 'image/png';
+        const ext = mimeType.split('/')[1]?.split(';')[0] || 'png';
+        const cleanBase = fallbackName.replace(/\.[^.]+$/, '');
+
+        return new File([blob], `${cleanBase}.${ext}`, { type: mimeType });
+    } catch {
+        return null;
+    }
+}
+
 function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
     const payload = responseData?.data ?? responseData ?? {};
 
@@ -203,18 +231,7 @@ export default function MockupGeneratorPage() {
 
         setIsGenerating(true);
         setSaveSuccess(false);
-        setStatusNote('Mengirim permintaan ke AI Mockup Service...');
-
-        const effectiveFrontFile =
-            frontFile ||
-            (typeof rawFront === 'string' && rawFront.startsWith('data:')
-                ? dataUrlToFile(rawFront, 'front-mockup.png')
-                : null);
-        const effectiveBackFile =
-            backFile ||
-            (typeof rawBack === 'string' && rawBack.startsWith('data:')
-                ? dataUrlToFile(rawBack, 'back-mockup.png')
-                : null);
+        setStatusNote('Menyiapkan file & mengirim ke AI Mockup Service...');
 
         const activeView = view || (previewSide === 'Belakang' ? 'back' : 'front');
         const parsedSeed =
@@ -222,27 +239,30 @@ export default function MockupGeneratorPage() {
                 ? Math.min(2147483647, Math.max(0, Math.floor(Number(seed))))
                 : undefined;
 
+        const resolvedFrontFile =
+            frontFile || (await resolveImageToFile(rawFront, 'front-mockup.png'));
+        const resolvedBackFile =
+            backFile ||
+            (rawBack ? await resolveImageToFile(rawBack, 'back-mockup.png') : null);
+
+        if (!resolvedFrontFile) {
+            setIsGenerating(false);
+            setStatusNote(
+                'Gagal membaca file gambar tampak depan. Silakan unggah ulang file gambar.'
+            );
+            return;
+        }
+
         try {
             const formData = new FormData();
-
-            if (effectiveFrontFile) {
-                formData.append('photos', effectiveFrontFile);
-                formData.append('front_image', effectiveFrontFile);
-            } else if (rawFront) {
-                formData.append('photos', rawFront);
-                formData.append('mockup_image_url', rawFront);
-            }
-
-            if (effectiveBackFile) {
-                formData.append('photos', effectiveBackFile);
-                formData.append('back_image', effectiveBackFile);
-            } else if (rawBack) {
-                formData.append('photos', rawBack);
+            formData.append('photos', resolvedFrontFile);
+            if (resolvedBackFile) {
+                formData.append('photos', resolvedBackFile);
             }
 
             formData.append('product_name', effectiveProductName);
             if (selectedProductId) {
-                formData.append('product_id', selectedProductId);
+                formData.append('product_id', String(selectedProductId));
             }
             if (garmentType.trim()) {
                 formData.append('garment_type', garmentType.trim());
@@ -277,9 +297,7 @@ export default function MockupGeneratorPage() {
         } catch (primaryError) {
             const isUrlFront =
                 typeof rawFront === 'string' &&
-                (rawFront.startsWith('http://') ||
-                    rawFront.startsWith('https://') ||
-                    rawFront.startsWith('/'));
+                (rawFront.startsWith('http://') || rawFront.startsWith('https://'));
 
             if (isUrlFront) {
                 try {
