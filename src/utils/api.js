@@ -60,6 +60,7 @@ export const aiApi = {
             timeout: 330000,
         }),
     applyMockup: (payload) => api.post('/ai/apply-mockup', payload),
-    generateSalesSummary: (payload) => api.post('/ai/sales-summary', payload),
+    generateSalesSummary: (payload) =>
+      api.post('/ai/sales-summary', payload, { timeout: 75000 }),
     getLogs: (limit = 20) => api.get('/ai/logs', { params: { limit } }),
 };
