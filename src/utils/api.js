@@ -82,10 +82,10 @@ export const aiApi = {
     createMockup: (formData) =>
         api.post('/ai/mockups', formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
-            timeout: 330000,
+            timeout: 50000000,
         }),
     applyMockup: (payload) => api.post('/ai/apply-mockup', payload),
     generateSalesSummary: (payload) =>
-        api.post('/ai/sales-summary', payload, { timeout: 75000 }),
+        api.post('/ai/sales-summary', payload, { timeout: 50000000 }),
     getLogs: (limit = 20) => api.get('/ai/logs', { params: { limit } }),
 };
