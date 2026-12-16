@@ -14,6 +14,7 @@ export default function AuthPage() {
     const [tab, setTab] = useState('login');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     const [identifier, setIdentifier] = useState('');
     const [loginPassword, setLoginPassword] = useState('');
@@ -23,21 +24,40 @@ export default function AuthPage() {
     const [email, setEmail] = useState('');
     const [regPassword, setRegPassword] = useState('');
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
         setError('');
-        if (!identifier.trim() || !loginPassword.trim()) {
+
+        const cleanIdentifier = identifier.trim();
+        if (!cleanIdentifier || !loginPassword.trim()) {
             setError('Mohon isi Email/WhatsApp dan Kata Sandi.');
             return;
         }
-        login({ identifier });
-        navigate(redirectTo, { replace: true });
+
+        setSubmitting(true);
+        try {
+            await login({
+                identifier: cleanIdentifier,
+                password: loginPassword,
+            });
+            setLoginPassword('');
+            navigate(redirectTo, { replace: true });
+        } catch (err) {
+            setError(err?.message || 'Akun tidak ditemukan atau kata sandi salah.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
-    const handleRegister = (e) => {
+    const handleRegister = async (e) => {
         e.preventDefault();
         setError('');
-        if (!fullName.trim() || !phone.trim() || !email.trim()) {
+
+        const cleanName = fullName.trim();
+        const cleanPhone = phone.trim();
+        const cleanEmail = email.trim();
+
+        if (!cleanName || !cleanPhone || !cleanEmail) {
             setError('Mohon lengkapi semua kolom pendaftaran.');
             return;
         }
@@ -45,8 +65,22 @@ export default function AuthPage() {
             setError('Kata sandi minimal 8 karakter.');
             return;
         }
-        register({ name: fullName, email, phone });
-        navigate(redirectTo, { replace: true });
+
+        setSubmitting(true);
+        try {
+            await register({
+                name: cleanName,
+                email: cleanEmail,
+                phone: cleanPhone,
+                password: regPassword,
+            });
+            setRegPassword('');
+            navigate(redirectTo, { replace: true });
+        } catch (err) {
+            setError(err?.message || 'Pendaftaran gagal. Silakan coba lagi.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     return (
@@ -62,7 +96,7 @@ export default function AuthPage() {
                 {user ? (
                     <div className="font-poppins text-center space-y-6">
                         <div className="w-16 h-16 mx-auto rounded-full bg-[#141937] text-white flex items-center justify-center text-2xl font-bold uppercase">
-                            {user.name.charAt(0)}
+                            {user.name?.charAt(0) || 'U'}
                         </div>
                         <div>
                             <h1 className="text-2xl sm:text-3xl font-medium text-black">
@@ -96,6 +130,7 @@ export default function AuthPage() {
                         <div className="grid grid-cols-2">
                             <button
                                 type="button"
+                                disabled={submitting}
                                 onClick={() => {
                                     setTab('login');
                                     setError('');
@@ -110,6 +145,7 @@ export default function AuthPage() {
 
                             <button
                                 type="button"
+                                disabled={submitting}
                                 onClick={() => {
                                     setTab('register');
                                     setError('');
@@ -203,15 +239,17 @@ export default function AuthPage() {
                                 <div className="space-y-3.5 text-center">
                                     <button
                                         type="submit"
-                                        className="font-poppins w-full h-[38px] rounded-[20px] bg-[#141937] text-white text-[14px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
+                                        disabled={submitting}
+                                        className="font-poppins w-full h-[38px] rounded-[20px] bg-[#141937] text-white text-[14px] font-medium hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer"
                                     >
-                                        Masuk
+                                        {submitting ? 'Memproses...' : 'Masuk'}
                                     </button>
 
                                     <p className="font-poppins text-sm font-light text-black">
                                         Belum punya akun?{' '}
                                         <button
                                             type="button"
+                                            disabled={submitting}
                                             onClick={() => {
                                                 setTab('register');
                                                 setError('');
@@ -291,15 +329,17 @@ export default function AuthPage() {
                                 <div className="space-y-3.5 text-center pt-1">
                                     <button
                                         type="submit"
-                                        className="font-poppins w-full h-[38px] rounded-[20px] bg-[#141937] text-white text-[14px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
+                                        disabled={submitting}
+                                        className="font-poppins w-full h-[38px] rounded-[20px] bg-[#141937] text-white text-[14px] font-medium hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer"
                                     >
-                                        Daftar Sekarang
+                                        {submitting ? 'Mendaftarkan...' : 'Daftar Sekarang'}
                                     </button>
 
                                     <p className="font-poppins text-sm font-light text-black">
                                         Sudah punya akun?{' '}
                                         <button
                                             type="button"
+                                            disabled={submitting}
                                             onClick={() => {
                                                 setTab('login');
                                                 setError('');
