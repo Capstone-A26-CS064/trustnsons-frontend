@@ -170,7 +170,7 @@ function compressImageForUpload(file, fallbackName = 'mockup.jpg') {
     });
 }
 
-function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
+function extractMockupUrls(responseData, activeView = 'front', fallbackFront = '', fallbackBack = '') {
     const payload =
         responseData?.data?.ai_result ??
         responseData?.data ??
@@ -183,27 +183,47 @@ function extractMockupUrls(responseData, fallbackFront, fallbackBack) {
             ? payload.photos
             : [];
 
-    const frontUrl =
+    const explicitFront =
         payload.front_image_url ||
         payload.frontImageUrl ||
         payload.front_url ||
         payload.frontUrl ||
         payload.front ||
-        payload.image_url ||
-        payload.imageUrl ||
-        payload.url ||
-        imagesArray[0] ||
-        fallbackFront;
+        '';
 
-    const backUrl =
+    const explicitBack =
         payload.back_image_url ||
         payload.backImageUrl ||
         payload.back_url ||
         payload.backUrl ||
         payload.back ||
         imagesArray[1] ||
-        fallbackBack ||
         '';
+
+    const singleUrl =
+        payload.image_url ||
+        payload.imageUrl ||
+        payload.url ||
+        imagesArray[0] ||
+        '';
+
+    const isBack = activeView === 'back';
+
+    let frontUrl = fallbackFront;
+    let backUrl = fallbackBack;
+
+    if (explicitFront || explicitBack) {
+        if (explicitFront) frontUrl = explicitFront;
+        if (explicitBack) backUrl = explicitBack;
+        if (!explicitFront && !isBack && singleUrl) frontUrl = singleUrl;
+        if (!explicitBack && isBack && singleUrl) backUrl = singleUrl;
+    } else if (singleUrl) {
+        if (isBack) {
+            backUrl = singleUrl;
+        } else {
+            frontUrl = singleUrl;
+        }
+    }
 
     return {
         frontUrl,
@@ -397,9 +417,14 @@ export default function MockupGeneratorPage() {
 
         try {
             const formData = new FormData();
-            formData.append('photos', resolvedFrontFile);
-            if (resolvedBackFile) {
+            if (activeView === 'back' && resolvedBackFile) {
                 formData.append('photos', resolvedBackFile);
+                formData.append('photos', resolvedFrontFile);
+            } else {
+                formData.append('photos', resolvedFrontFile);
+                if (resolvedBackFile) {
+                    formData.append('photos', resolvedBackFile);
+                }
             }
 
             formData.append('product_name', effectiveProductName);
@@ -427,7 +452,12 @@ export default function MockupGeneratorPage() {
             }
 
             const res = await aiApi.createMockup(formData);
-            const resultUrls = extractMockupUrls(res.data, rawFront, rawBack);
+            const resultUrls = extractMockupUrls(
+                res.data,
+                activeView,
+                generatedMockup.front || rawFront,
+                generatedMockup.back || rawBack || ''
+            );
 
             setGeneratedMockup({
                 front: resultUrls.frontUrl,
@@ -442,16 +472,16 @@ export default function MockupGeneratorPage() {
             const processedFront = await processImageToStudioPng(rawFront);
             const processedBack = rawBack
                 ? await processImageToStudioPng(rawBack)
-                : '';
+                : generatedMockup.back || '';
 
             setGeneratedMockup({
-                front: processedFront,
-                back: processedBack,
+                front: activeView === 'back' ? (generatedMockup.front || processedFront) : processedFront,
+                back: activeView === 'back' ? (processedBack || generatedMockup.back || '') : (generatedMockup.back || processedBack),
                 productName: effectiveProductName,
             });
             setMockupMeta(null);
             setIsLocalFallback(true);
-            setPreviewSide('Depan');
+            setPreviewSide(activeView === 'back' ? 'Belakang' : 'Depan');
             setStatusNote(getErrorMessage(primaryError));
         } finally {
             setIsGenerating(false);
@@ -494,7 +524,9 @@ export default function MockupGeneratorPage() {
     };
 
     const handleSaveMockup = async () => {
-        if (!generatedMockup.front) return;
+        const frontToSave = generatedMockup.front || generatedMockup.back;
+        const backToSave = generatedMockup.back || frontToSave;
+        if (!frontToSave && !backToSave) return;
 
         const label =
             selectedProduct?.name || generatedMockup.productName || 'Mockup TNS';
@@ -502,8 +534,8 @@ export default function MockupGeneratorPage() {
             id: `mockup-${Date.now()}`,
             productId: selectedProduct?.id || '',
             label,
-            front: generatedMockup.front,
-            back: generatedMockup.back || generatedMockup.front,
+            front: frontToSave,
+            back: backToSave,
             createdAt: new Date().toLocaleDateString('id-ID', {
                 day: '2-digit',
                 month: 'short',
@@ -519,7 +551,7 @@ export default function MockupGeneratorPage() {
                 await saveProduct(
                     {
                         ...selectedProduct,
-                        image: generatedMockup.front,
+                        image: frontToSave,
                         backImage: generatedMockup.back || selectedProduct.backImage,
                     },
                     selectedProduct.id
@@ -551,6 +583,7 @@ export default function MockupGeneratorPage() {
             setCustomProductName(item.label);
         }
         setPreviewSide('Depan');
+        setView('front');
         setSaveSuccess(false);
         setImageLoadError(false);
         setStatusNote('');
@@ -887,6 +920,7 @@ export default function MockupGeneratorPage() {
                                     onClick={() => {
                                         setPreviewSide(side);
                                         setView(side === 'Belakang' ? 'back' : 'front');
+                                        setImageLoadError(false);
                                     }}
                                     className={`font-poppins px-4 h-full rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                                         active
@@ -971,7 +1005,7 @@ export default function MockupGeneratorPage() {
                         <button
                             type="button"
                             onClick={handleSaveMockup}
-                            disabled={!generatedMockup.front}
+                            disabled={!generatedMockup.front && !generatedMockup.back}
                             className="font-poppins px-5 py-2 rounded-full bg-[#121934] text-white text-[15px] font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 transition-opacity cursor-pointer"
                         >
                             {saveSuccess ? (
@@ -1002,7 +1036,7 @@ export default function MockupGeneratorPage() {
                         >
                             <div className="w-[74px] h-[74px] rounded-[11px] border border-[#8C8E8D] p-[5px] shrink-0 bg-white">
                                 <img
-                                    src={item.front}
+                                    src={item.front || item.back}
                                     alt={item.label}
                                     className="w-full h-full object-cover rounded-[7px]"
                                 />
