@@ -5,6 +5,7 @@ import { CartProvider } from './context/CartContext';
 import CustomerLayout from './components/layout/CustomerLayout';
 import AdminLayout from './components/layout/AdminLayout';
 import RequireAdminAuth from './components/admin/RequireAdminAuth';
+import RequireCustomerAuth from './components/common/RequireCustomerAuth';
 import HomePage from './pages/customer/HomePage';
 import CatalogPage from './pages/customer/CatalogPage';
 import ProductDetailPage from './pages/customer/ProductDetailPage';
@@ -31,11 +32,14 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/katalog" element={<CatalogPage />} />
                 <Route path="/produk/:id" element={<ProductDetailPage />} />
-                <Route path="/keranjang" element={<CartPage />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/pesanan-saya" element={<OrdersPage />} />
-                <Route path="/pesanan-saya/:id" element={<OrderDetailPage />} />
                 <Route path="/login" element={<AuthPage />} />
+
+                <Route element={<RequireCustomerAuth />}>
+                  <Route path="/keranjang" element={<CartPage />} />
+                  <Route path="/checkout" element={<CheckoutPage />} />
+                  <Route path="/pesanan-saya" element={<OrdersPage />} />
+                  <Route path="/pesanan-saya/:id" element={<OrderDetailPage />} />
+                </Route>
               </Route>
 
               <Route path="/admin/login" element={<AdminLoginPage />} />

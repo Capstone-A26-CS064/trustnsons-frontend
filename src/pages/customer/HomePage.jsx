@@ -122,8 +122,31 @@ export default function HomePage() {
         (item) => item.publishStatus !== 'Arsip'
     );
     const bestSellers = catalogList.slice(0, 3);
-    const newArrivals =
-        catalogList.length >= 6 ? catalogList.slice(3, 6) : catalogList.slice(0, 3);
+
+    const getProductSortTime = (item) => {
+        const raw = item?.createdAt || item?.created_at || item?.updatedAt || item?.updated_at;
+        if (!raw) return 0;
+        const ts = Date.parse(raw);
+        return Number.isNaN(ts) ? 0 : ts;
+    };
+    const getBatchNumber = (item) => {
+        const match = String(item?.batchName || item?.batch_name || '').match(/(\d+)/);
+        return match ? Number(match[1]) : 0;
+    };
+    const getNumericId = (item) => {
+        const num = Number(item?.id);
+        return Number.isFinite(num) ? num : -1;
+    };
+
+    const newArrivals = [...catalogList]
+        .sort((a, b) => {
+            const timeDiff = getProductSortTime(b) - getProductSortTime(a);
+            if (timeDiff !== 0) return timeDiff;
+            const batchDiff = getBatchNumber(b) - getBatchNumber(a);
+            if (batchDiff !== 0) return batchDiff;
+            return getNumericId(b) - getNumericId(a);
+        })
+        .slice(0, 3);
 
     const rawLookbook = homeMedia.lookbookImages?.length
         ? homeMedia.lookbookImages

@@ -88,7 +88,9 @@ export default function OrderDetailPage() {
     };
 
     const handleContactAdmin = () => {
-        const adminWa = import.meta.env.VITE_ADMIN_WA || '6281234567890';
+        const adminWa = String(import.meta.env.VITE_ADMIN_WA || '6285787666577')
+            .replace(/\D/g, '')
+            .replace(/^0/, '62');
         const message = `Halo Admin Trust & Sons, saya ingin menanyakan status pesanan *${order.id}* atas nama *${order.customer?.name || user?.name || 'Pelanggan'}*. Terima kasih!`;
         window.open(
             `https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`,
@@ -141,8 +143,8 @@ export default function OrderDetailPage() {
                                             <div className="flex flex-col items-center">
                                                 <div
                                                     className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${completed
-                                                            ? 'bg-[#141937] text-white'
-                                                            : 'bg-[#E1E1D9] text-[#8C8E8D]'
+                                                        ? 'bg-[#141937] text-white'
+                                                        : 'bg-[#E1E1D9] text-[#8C8E8D]'
                                                         }`}
                                                 >
                                                     {completed ? (
@@ -153,8 +155,8 @@ export default function OrderDetailPage() {
                                                 </div>
                                                 <span
                                                     className={`mt-1.5 text-[11px] font-poppins whitespace-nowrap ${completed
-                                                            ? 'font-semibold text-[#090F15]'
-                                                            : 'text-[#8C8E8D]'
+                                                        ? 'font-semibold text-[#090F15]'
+                                                        : 'text-[#8C8E8D]'
                                                         }`}
                                                 >
                                                     {label}
@@ -318,10 +320,10 @@ export default function OrderDetailPage() {
                                 <span className="text-[#8C8E8D]">Status Pembayaran</span>
                                 <span
                                     className={`font-poppins px-3.5 py-1 rounded-full text-white text-xs font-medium ${order.paymentStatus === 'Lunas'
-                                            ? 'bg-[#778D70]'
-                                            : order.paymentStatus === 'Dibatalkan'
-                                                ? 'bg-[#A60F0F]'
-                                                : 'bg-[#A99F44]'
+                                        ? 'bg-[#778D70]'
+                                        : order.paymentStatus === 'Dibatalkan'
+                                            ? 'bg-[#A60F0F]'
+                                            : 'bg-[#A99F44]'
                                         }`}
                                 >
                                     {order.paymentStatus || 'Menunggu'}

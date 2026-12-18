@@ -266,7 +266,9 @@ export default function CheckoutPage() {
             setSubmitting(false);
         }
 
-        const adminWa = import.meta.env.VITE_ADMIN_WA || '6281234567890';
+        const adminWa = String(import.meta.env.VITE_ADMIN_WA || '6285787666577')
+            .replace(/\D/g, '')
+            .replace(/^0/, '62');
         const itemLines = cart
             .map(
                 (item) =>
@@ -500,8 +502,8 @@ Mohon info total ongkos kirim dan instruksi pembayarannya ya Kak. Terima kasih!`
                                             type="button"
                                             onClick={() => setForm({ ...form, paymentMethod: method })}
                                             className={`font-poppins px-4 py-2 rounded-[22px] text-[15px] sm:text-[17px] font-medium transition-colors cursor-pointer ${isActive
-                                                    ? 'bg-[#121934] text-white border border-[#121934]'
-                                                    : 'bg-white text-[#121934] border border-[#121934] hover:bg-[#121934]/5'
+                                                ? 'bg-[#121934] text-white border border-[#121934]'
+                                                : 'bg-white text-[#121934] border border-[#121934] hover:bg-[#121934]/5'
                                                 }`}
                                         >
                                             {method}

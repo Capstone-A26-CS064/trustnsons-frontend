@@ -10,7 +10,7 @@ Trust & Sons adalah UMKM fesyen lokal yang sebelumnya mengelola katalog, pencata
 
 **Sisi Pelanggan**
 - **Beranda & Katalog Produk:** Tampilan *hero slider*, *lookbook*, sorotan produk terlaris & terbaru, serta katalog dengan filter pencarian.
-- **Detail Produk Interaktif:** Pratinjau foto produk depan–belakang (*3D flip*), *Size Guide*, informasi stok per ukuran secara *real-time*, dan **AI Size Advisor** untuk rekomendasi ukuran berdasarkan tinggi & berat badan.
+- **Detail Produk Interaktif:** Pratinjau foto produk depan–belakang (*3D flip*), *Size Guide*, informasi stok per ukuran secara *real-time*, dan **AI Size Advisor** untuk rekomendasi ukuran.
 - **Keranjang & Checkout WhatsApp:** Pengelolaan keranjang belanja, pemilihan titik lokasi pengiriman (*location picker map*), dan pengiriman rincian pesanan langsung ke WhatsApp admin.
 - **Pelacakan Pesanan & Autentikasi:** Halaman login/registrasi pelanggan, daftar *Pesanan Saya*, serta detail pesanan lengkap dengan *stepper* 4 tahap (*Dipesan → Dibayar → Dikirim → Selesai*) dan fitur salin nomor resi.
 
@@ -90,8 +90,8 @@ copy .env.example .env
 Kemudian sesuaikan nilainya di file `.env` (jangan mengunggah file `.env` berisi kredensial sensitif ke repositori):
 
 ```env
-VITE_API_BASE_URL=http://localhost:5000/api/v1
-VITE_ADMIN_WA=6281234567890
+VITE_API_URL=http://localhost:5000/api/v1
+VITE_ADMIN_WA=628xxxxxxxxxx
 ```
 
 > **Catatan:** Pastikan nama variabel di atas sesuai dengan isi `.env.example` pada repositori. Seluruh komunikasi ke layanan AI diproksi melalui **Backend Express API** sehingga tidak ada API key AI yang disimpan di sisi frontend.
