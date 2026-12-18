@@ -1,6 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import BrandLogo from '../common/BrandLogo';
 
+const rawAdminWa = import.meta.env.VITE_ADMIN_WA || '6285787666577';
+const adminWaNumber = rawAdminWa.replace(/\D/g, '').replace(/^0/, '62');
+const whatsappUrl = `https://wa.me/${adminWaNumber}`;
+
 function InstagramIcon({ className = 'w-[30px] h-[30px]' }) {
     return (
         <svg
@@ -84,27 +88,27 @@ export default function Footer({ className = '' }) {
 
                 <div className="flex items-center gap-[15px]">
                     <a
-                        href="https://instagram.com"
+                        href="https://www.instagram.com/trustnsons/"
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         aria-label="Instagram Trust & Sons"
                         className="text-white hover:opacity-70 transition-opacity"
                     >
                         <InstagramIcon className="w-[30px] h-[30px]" />
                     </a>
                     <a
-                        href="https://tiktok.com"
+                        href="https://www.tiktok.com/@trustnsons.id"
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         aria-label="TikTok Trust & Sons"
                         className="text-white hover:opacity-70 transition-opacity"
                     >
                         <TikTokIcon className="w-[30px] h-[30px]" />
                     </a>
                     <a
-                        href="https://wa.me/6281234567890"
+                        href={whatsappUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         aria-label="WhatsApp Trust & Sons"
                         className="text-white hover:opacity-70 transition-opacity"
                     >

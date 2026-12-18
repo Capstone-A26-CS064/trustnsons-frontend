@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, ChevronDown, Minus, Plus, Trash2, Check } from 'lucide-react';
 import { useOrders } from '../../context/OrderContext';
 import { getErrorMessage } from '../../utils/api';
@@ -8,26 +8,41 @@ import DraggableModal from '../common/DraggableModal';
 
 const COLOR_SUGGESTIONS = ['Hitam', 'Putih', 'Navy', 'Abu-abu', 'Cream'];
 
+const getVariantStock = (product, size) => {
+    if (!product || !size) return 0;
+    const raw = product.variants?.[size];
+    if (raw === undefined || raw === null) return Number.POSITIVE_INFINITY;
+    return Math.max(0, Number(raw) || 0);
+};
+
+const getFirstAvailableSize = (product) => {
+    if (!product) return '';
+    const sizes = product.sizes || ['S', 'M', 'L', 'XL'];
+    return sizes.find((s) => getVariantStock(product, s) > 0) || sizes[0] || 'S';
+};
+
 const buildDefaultRows = (products = []) => {
-    const firstProd = products[0];
+    const firstProd =
+        products.find((p) =>
+            (p.sizes || ['S', 'M', 'L', 'XL']).some((s) => getVariantStock(p, s) > 0)
+        ) || products[0];
+
     if (!firstProd) {
         return [
-            { productId: '', size: '', color: '', qty: 1 },
+            { productId: '', size: '', color: '', qty: 0 },
             { productId: '', size: '', color: '', qty: 0 },
         ];
     }
-    const firstSize =
-        (firstProd.sizes || ['S', 'M', 'L', 'XL']).find(
-            (s) => Number(firstProd.variants?.[s] || 0) > 0
-        ) ||
-        firstProd.sizes?.[0] ||
-        'S';
+
+    const firstSize = getFirstAvailableSize(firstProd);
+    const firstStock = getVariantStock(firstProd, firstSize);
+
     return [
         {
             productId: firstProd.id,
             size: firstSize,
             color: inferColorFromName(firstProd.name, firstProd.color),
-            qty: 1,
+            qty: firstStock > 0 ? 1 : 0,
         },
         { productId: '', size: '', color: '', qty: 0 },
     ];
@@ -42,42 +57,114 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
     const [isPaid, setIsPaid] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-
     const [rows, setRows] = useState(() => buildDefaultRows(products));
 
+    const prevOpenRef = useRef(false);
+
+    useEffect(() => {
+        if (isOpen && !prevOpenRef.current) {
+            setError('');
+            setCustomerName('');
+            setWhatsapp('');
+            setSource('WhatsApp');
+            setIsPaid(true);
+            setRows(buildDefaultRows(products));
+        } else if (
+            isOpen &&
+            products.length > 0 &&
+            rows.every((r) => !r.productId)
+        ) {
+            setRows(buildDefaultRows(products));
+        }
+        prevOpenRef.current = isOpen;
+    }, [isOpen, products, rows]);
+
+    const getMaxQtyForRow = (rowsList, rowIndex, productId, size) => {
+        if (!productId || !size) return 0;
+        const prod = products.find((p) => p.id === productId);
+        const totalStock = getVariantStock(prod, size);
+        if (!Number.isFinite(totalStock)) return Number.POSITIVE_INFINITY;
+
+        const usedByOtherRows = rowsList.reduce((sum, r, idx) => {
+            if (idx !== rowIndex && r.productId === productId && r.size === size) {
+                return sum + (Number(r.qty) || 0);
+            }
+            return sum;
+        }, 0);
+
+        return Math.max(0, totalStock - usedByOtherRows);
+    };
+
     const handleClose = () => {
+        if (saving) return;
         setError('');
         setRows(buildDefaultRows(products));
         onClose();
     };
 
     const updateRow = (index, field, value) => {
+        setError('');
         setRows((prev) =>
             prev.map((row, idx) => {
                 if (idx !== index) return row;
                 const updated = { ...row, [field]: value };
-                if (field === 'productId' && value) {
+
+                if (field === 'productId') {
+                    if (!value) {
+                        return { productId: '', size: '', color: '', qty: 0 };
+                    }
                     const selectedProd = products.find((p) => p.id === value);
                     const availSizes = selectedProd?.sizes || ['S', 'M', 'L', 'XL'];
-                    if (!availSizes.includes(updated.size)) {
-                        updated.size =
-                            availSizes.find((s) => Number(selectedProd?.variants?.[s] || 0) > 0) ||
-                            availSizes[0] ||
-                            'S';
-                    }
+                    const preferredSize =
+                        availSizes.includes(updated.size) &&
+                        getVariantStock(selectedProd, updated.size) > 0
+                            ? updated.size
+                            : getFirstAvailableSize(selectedProd);
+
+                    updated.size = preferredSize;
                     updated.color = inferColorFromName(selectedProd?.name, selectedProd?.color);
-                    if (updated.qty === 0) updated.qty = 1;
+
+                    const maxAllowed = getMaxQtyForRow(prev, index, value, preferredSize);
+                    if (maxAllowed <= 0) {
+                        updated.qty = 0;
+                    } else if (updated.qty <= 0) {
+                        updated.qty = 1;
+                    } else if (updated.qty > maxAllowed) {
+                        updated.qty = maxAllowed;
+                    }
                 }
+
+                if (field === 'size') {
+                    if (!value || !updated.productId) {
+                        updated.qty = 0;
+                    } else {
+                        const maxAllowed = getMaxQtyForRow(prev, index, updated.productId, value);
+                        if (maxAllowed <= 0) {
+                            updated.qty = 0;
+                        } else if (updated.qty <= 0) {
+                            updated.qty = 1;
+                        } else if (updated.qty > maxAllowed) {
+                            updated.qty = maxAllowed;
+                        }
+                    }
+                }
+
                 return updated;
             })
         );
     };
 
     const changeQty = (index, delta) => {
+        setError('');
         setRows((prev) =>
-            prev.map((row, idx) =>
-                idx === index ? { ...row, qty: Math.max(0, row.qty + delta) } : row
-            )
+            prev.map((row, idx) => {
+                if (idx !== index) return row;
+                if (!row.productId || !row.size) return { ...row, qty: 0 };
+
+                const maxAllowed = getMaxQtyForRow(prev, index, row.productId, row.size);
+                const nextQty = Math.max(0, Math.min(maxAllowed, row.qty + delta));
+                return { ...row, qty: nextQty };
+            })
         );
     };
 
@@ -110,6 +197,20 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
         if (invalidColorRow) {
             setError('Warna produk wajib diisi (tidak boleh kosong atau Unknown) pada setiap baris pesanan.');
             return;
+        }
+
+        const requestedByVariant = {};
+        for (const r of activeRows) {
+            const key = `${r.productId}::${r.size}`;
+            requestedByVariant[key] = (requestedByVariant[key] || 0) + r.qty;
+            const prod = products.find((p) => p.id === r.productId);
+            const stock = getVariantStock(prod, r.size);
+            if (requestedByVariant[key] > stock) {
+                setError(
+                    `Stok ${prod?.name || 'produk'} ukuran ${r.size} hanya tersisa ${stock} pcs.`
+                );
+                return;
+            }
         }
 
         const validItems = activeRows
@@ -147,7 +248,8 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
             setCustomerName('');
             setWhatsapp('');
-            handleClose();
+            setRows(buildDefaultRows(products));
+            onClose();
         } catch (err) {
             setError(err?.response ? getErrorMessage(err) : err?.message || getErrorMessage(err));
         } finally {
@@ -159,8 +261,9 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
         <DraggableModal isOpen={isOpen} onClose={handleClose} maxWidth="max-w-[769px]">
             <button
                 type="button"
+                disabled={saving}
                 onClick={handleClose}
-                className="absolute right-6 top-6 text-[#8C8E8D] hover:text-black cursor-pointer"
+                className="absolute right-6 top-6 text-[#8C8E8D] hover:text-black cursor-pointer disabled:opacity-40"
                 aria-label="Tutup"
             >
                 <X className="w-5 h-5" />
@@ -194,10 +297,11 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                         <input
                             type="text"
                             required
+                            disabled={saving}
                             value={customerName}
                             onChange={(e) => setCustomerName(e.target.value)}
                             placeholder="Nama pelanggan..."
-                            className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] px-3 text-sm text-black focus:outline-none focus:border-[#141937]"
+                            className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] px-3 text-sm text-black focus:outline-none focus:border-[#141937] disabled:opacity-60"
                         />
                     </div>
 
@@ -207,10 +311,11 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                         </label>
                         <input
                             type="tel"
+                            disabled={saving}
                             value={whatsapp}
                             onChange={(e) => setWhatsapp(e.target.value)}
                             placeholder="0812xxxxxxxx"
-                            className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] px-3 text-sm text-black focus:outline-none focus:border-[#141937]"
+                            className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] px-3 text-sm text-black focus:outline-none focus:border-[#141937] disabled:opacity-60"
                         />
                     </div>
                 </div>
@@ -222,9 +327,10 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                         </label>
                         <div className="relative">
                             <select
+                                disabled={saving}
                                 value={source}
                                 onChange={(e) => setSource(e.target.value)}
-                                className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] px-3 pr-10 text-sm text-black bg-white appearance-none focus:outline-none focus:border-[#141937]"
+                                className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] px-3 pr-10 text-sm text-black bg-white appearance-none focus:outline-none focus:border-[#141937] disabled:opacity-60"
                             >
                                 <option value="WhatsApp">WhatsApp</option>
                                 <option value="Instagram">Instagram</option>
@@ -244,16 +350,18 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                         <div className="h-[40px] rounded-full bg-[#E1E1D9] p-1 grid grid-cols-2 items-center">
                             <button
                                 type="button"
+                                disabled={saving}
                                 onClick={() => setIsPaid(false)}
-                                className={`font-poppins h-full rounded-full text-[13.5px] font-medium transition-colors cursor-pointer ${!isPaid ? 'bg-[#141937] text-white' : 'text-[#8C8E8D]'
+                                className={`font-poppins h-full rounded-full text-[13.5px] font-medium transition-colors cursor-pointer disabled:opacity-60 ${!isPaid ? 'bg-[#141937] text-white' : 'text-[#8C8E8D]'
                                     }`}
                             >
                                 Menunggu
                             </button>
                             <button
                                 type="button"
+                                disabled={saving}
                                 onClick={() => setIsPaid(true)}
-                                className={`font-poppins h-full rounded-full text-[13.5px] font-medium transition-colors cursor-pointer px-2 truncate ${isPaid ? 'bg-[#141937] text-white' : 'text-[#8C8E8D]'
+                                className={`font-poppins h-full rounded-full text-[13.5px] font-medium transition-colors cursor-pointer px-2 truncate disabled:opacity-60 ${isPaid ? 'bg-[#141937] text-white' : 'text-[#8C8E8D]'
                                     }`}
                             >
                                 Lunas (Potong Stok)
@@ -269,7 +377,11 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
                     <div className="rounded-[13px] bg-[#E1E1D9] p-4 space-y-3">
                         {rows.map((row, index) => {
+                            const selectedProd = products.find((p) => p.id === row.productId);
+                            const maxQty = getMaxQtyForRow(rows, index, row.productId, row.size);
+                            const canIncrease = Boolean(row.productId && row.size && row.qty < maxQty);
                             const linePrice = getRowSubtotal(row);
+
                             return (
                                 <div
                                     key={index}
@@ -277,9 +389,10 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                 >
                                     <div className="relative flex-1 min-w-[180px]">
                                         <select
+                                            disabled={saving}
                                             value={row.productId}
                                             onChange={(e) => updateRow(index, 'productId', e.target.value)}
-                                            className={`font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-3 pr-9 text-sm font-medium appearance-none focus:outline-none ${row.productId ? 'text-[#090F15]' : 'text-[#8C8E8D]'
+                                            className={`font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-3 pr-9 text-sm font-medium appearance-none focus:outline-none disabled:opacity-60 ${row.productId ? 'text-[#090F15]' : 'text-[#8C8E8D]'
                                                 }`}
                                         >
                                             <option value="">Nama Produk</option>
@@ -296,22 +409,23 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
                                     <div className="relative w-[105px]">
                                         <select
+                                            disabled={saving || !row.productId}
                                             value={row.size}
                                             onChange={(e) => updateRow(index, 'size', e.target.value)}
-                                            className={`font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-2.5 pr-7 text-sm font-medium appearance-none focus:outline-none ${row.size ? 'text-black' : 'text-[#8C8E8D]'
+                                            className={`font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-2.5 pr-7 text-sm font-medium appearance-none focus:outline-none disabled:opacity-60 ${row.size ? 'text-black' : 'text-[#8C8E8D]'
                                                 }`}
                                         >
                                             <option value="">Ukuran</option>
-                                            {(
-                                                products.find((p) => p.id === row.productId)
-                                                    ?.sizes || ['S', 'M', 'L', 'XL']
-                                            ).map((sz) => {
-                                                const st = products.find(
-                                                    (p) => p.id === row.productId
-                                                )?.variants?.[sz];
+                                            {(selectedProd?.sizes || ['S', 'M', 'L', 'XL']).map((sz) => {
+                                                const st = selectedProd?.variants?.[sz];
+                                                const isOut = st !== undefined && Number(st) <= 0;
                                                 return (
-                                                    <option key={sz} value={sz}>
-                                                        {st !== undefined ? `${sz} (${st})` : sz}
+                                                    <option key={sz} value={sz} disabled={isOut}>
+                                                        {st !== undefined
+                                                            ? isOut
+                                                                ? `${sz} (Habis)`
+                                                                : `${sz} (${st})`
+                                                            : sz}
                                                     </option>
                                                 );
                                             })}
@@ -322,28 +436,34 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                     <div className="w-[115px]">
                                         <input
                                             type="text"
+                                            disabled={saving}
                                             list="tns-color-suggestions"
                                             required={Boolean(row.productId && row.qty > 0)}
                                             value={row.color || ''}
                                             onChange={(e) => updateRow(index, 'color', e.target.value)}
                                             placeholder="Warna*"
-                                            className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-3 text-sm font-medium text-black placeholder:text-[#8C8E8D] focus:outline-none focus:border-[#141937]"
+                                            className="font-poppins w-full h-[40px] rounded-[10px] border border-[#8C8E8D] bg-white px-3 text-sm font-medium text-black placeholder:text-[#8C8E8D] focus:outline-none focus:border-[#141937] disabled:opacity-60"
                                         />
                                     </div>
 
                                     <div className="h-[40px] w-[110px] rounded-full border border-[#090F15] px-2.5 flex items-center justify-between bg-transparent">
                                         <button
                                             type="button"
+                                            disabled={saving || row.qty <= 0}
                                             onClick={() => changeQty(index, -1)}
-                                            className="w-5 h-5 rounded-full bg-[#1A1B16] text-white flex items-center justify-center cursor-pointer"
+                                            aria-label="Kurangi jumlah"
+                                            className="w-5 h-5 rounded-full bg-[#1A1B16] text-white flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                                         >
                                             <Minus className="w-3 h-3" />
                                         </button>
                                         <span className="text-sm font-bold text-[#1E1E1E]">{row.qty}</span>
                                         <button
                                             type="button"
+                                            disabled={saving || !canIncrease}
                                             onClick={() => changeQty(index, 1)}
-                                            className="w-5 h-5 rounded-full bg-[#1A1B16] text-white flex items-center justify-center cursor-pointer"
+                                            title={canIncrease ? 'Tambah jumlah' : 'Mencapai batas stok tersedia'}
+                                            aria-label="Tambah jumlah"
+                                            className="w-5 h-5 rounded-full bg-[#1A1B16] text-white flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                                         >
                                             <Plus className="w-3 h-3" />
                                         </button>
@@ -355,8 +475,9 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                                         </span>
                                         <button
                                             type="button"
+                                            disabled={saving}
                                             onClick={() => removeRow(index)}
-                                            className="text-[#D32F2F] hover:opacity-75 cursor-pointer"
+                                            className="text-[#D32F2F] hover:opacity-75 cursor-pointer disabled:opacity-40"
                                             title="Hapus baris"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -374,8 +495,9 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
 
                         <button
                             type="button"
+                            disabled={saving}
                             onClick={addRow}
-                            className="font-poppins text-xs font-medium text-black underline cursor-pointer pt-1"
+                            className="font-poppins text-xs font-medium text-black underline cursor-pointer pt-1 disabled:opacity-40"
                         >
                             + Tambah Produk Lain
                         </button>
@@ -402,15 +524,16 @@ export default function ModalCatatPesanan({ isOpen, onClose }) {
                 <div className="flex items-center justify-end gap-2.5 pt-2">
                     <button
                         type="button"
+                        disabled={saving}
                         onClick={handleClose}
-                        className="font-poppins px-5 py-2 rounded-full border border-[#121934] text-[#121934] text-sm font-medium hover:bg-[#121934]/5 transition-colors cursor-pointer"
+                        className="font-poppins px-5 py-2 rounded-full border border-[#121934] text-[#121934] text-sm font-medium hover:bg-[#121934]/5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Batal
                     </button>
                     <button
                         type="submit"
                         disabled={saving}
-                        className="font-poppins px-6 py-2 rounded-full bg-[#121934] text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
+                        className="font-poppins px-6 py-2 rounded-full bg-[#121934] text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer"
                     >
                         {saving ? 'Menyimpan...' : 'Simpan Pesanan'}
                     </button>
