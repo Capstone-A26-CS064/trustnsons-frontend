@@ -569,14 +569,15 @@ export default function ModalProduk({ isOpen, initialProduct, onClose, onSave })
 
                 <div>
                     <label className="font-poppins block text-[16px] font-medium text-black mb-1.5">
-                        Deskripsi Singkat
+                        Deskripsi Produk
                     </label>
-                    <input
-                        type="text"
+                    <textarea
+                        rows={3}
                         disabled={saving}
+                        placeholder="Tulis deskripsi produk, detail bahan, potongan, dll. (tekan Enter untuk baris baru)"
                         value={form.description}
                         onChange={(e) => setForm({ ...form, description: e.target.value })}
-                        className="w-full h-[38px] rounded-full border border-[#141937] px-4 text-[15px] font-light text-[#090F15] focus:outline-none focus:ring-1 focus:ring-[#141937] disabled:opacity-60"
+                        className="w-full rounded-[18px] border border-[#141937] px-4 py-2.5 text-[15px] font-light text-[#090F15] leading-relaxed resize-y focus:outline-none focus:ring-1 focus:ring-[#141937] disabled:opacity-60"
                     />
                 </div>
 
