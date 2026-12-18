@@ -16,6 +16,9 @@ const ORDER_STEPS = [
     '03. Bayar & Tunggu Konfirmasi Admin',
 ];
 
+const rawAdminWa = import.meta.env.VITE_ADMIN_WA || '6285787666577';
+const adminWaNumber = rawAdminWa.replace(/\D/g, '').replace(/^0/, '62');
+
 function InstagramIcon({ className = 'w-6 h-6' }) {
     return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
@@ -189,28 +192,28 @@ export default function HomePage() {
                     </p>
                     <div className="mt-1 flex items-center justify-center gap-[23px] text-black">
                         <a
-                            href="https://instagram.com"
+                            href="https://www.instagram.com/trustnsons/"
                             target="_blank"
-                            rel="noreferrer"
-                            aria-label="Instagram"
+                            rel="noopener noreferrer"
+                            aria-label="Instagram Trust & Sons"
                             className="hover:opacity-60 transition-opacity"
                         >
                             <InstagramIcon className="w-6 h-6" />
                         </a>
                         <a
-                            href="https://tiktok.com"
+                            href="https://www.tiktok.com/@trustnsons.id"
                             target="_blank"
-                            rel="noreferrer"
-                            aria-label="TikTok"
+                            rel="noopener noreferrer"
+                            aria-label="TikTok Trust & Sons"
                             className="hover:opacity-60 transition-opacity"
                         >
                             <TikTokIcon className="w-6 h-6" />
                         </a>
                         <a
-                            href="https://wa.me/6281234567890"
+                            href={`https://wa.me/${adminWaNumber}`}
                             target="_blank"
-                            rel="noreferrer"
-                            aria-label="WhatsApp"
+                            rel="noopener noreferrer"
+                            aria-label="WhatsApp Trust & Sons"
                             className="hover:opacity-60 transition-opacity"
                         >
                             <WhatsAppIcon className="w-6 h-6" />

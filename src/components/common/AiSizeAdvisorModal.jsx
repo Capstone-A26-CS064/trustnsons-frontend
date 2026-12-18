@@ -137,6 +137,10 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
         onClose();
     };
 
+    const isUnavailable = Boolean(
+        result && (result.tersedia === false || result.mode === 'tidak_tersedia')
+    );
+
     const displaySize = result
         ? result.mode === 'dua_ukuran' && Array.isArray(result.rentang_ukuran) && result.rentang_ukuran.length > 0
             ? result.rentang_ukuran.join(' / ')
@@ -274,7 +278,7 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="font-poppins w-full h-[38px] rounded-[20px] bg-[#718495] text-white text-[14px] font-medium flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer"
+                        className="font-poppins w-full h-[38px] rounded-[20px] bg-[#718495] text-white text-[14px] font-medium flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                         <span>{loading ? 'Menganalisis...' : 'Cek Rekomendasi'}</span>
                         <Sparkles className="w-4 h-4" />
@@ -285,7 +289,7 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                     <div className="mt-5">
                         <hr className="border-t border-[#8C8E8D] mb-4" />
 
-                        {result.tersedia === false || result.mode === 'tidak_tersedia' ? (
+                        {isUnavailable ? (
                             <div className="w-full rounded-[20px] bg-[#E1E1D9] p-4 text-center">
                                 <p className="font-poppins text-sm font-medium text-black">
                                     {result.pesan || 'Ukuran di luar rentang yang tersedia.'}
@@ -302,14 +306,20 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                             </div>
                         )}
 
-                        {result.catatan && (
-                            <p className="font-poppins text-xs text-[#555] text-center mt-2">
+                        {!isUnavailable && result.pesan && (
+                            <p className="font-poppins text-xs font-medium text-[#151B3B] text-center mt-2">
+                                {result.pesan}
+                            </p>
+                        )}
+
+                        {result.catatan && result.catatan !== result.pesan && (
+                            <p className="font-poppins text-xs text-[#555] text-center mt-1.5">
                                 {result.catatan}
                             </p>
                         )}
 
                         <p className="font-mono italic text-[10.5px] text-[#B3B3B3] text-center mt-3">
-                            *Data ukuran &amp; tubuh hanya diproses sementara dan tidak disimpan.
+                            *Data ukuran hanya digunakan untuk rekomendasi AI dan tidak dikaitkan dengan identitas pribadi Anda.
                         </p>
                     </div>
                 )}

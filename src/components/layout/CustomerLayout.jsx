@@ -7,37 +7,6 @@ import BrandLogo from '../common/BrandLogo';
 import ProductsStatus from '../common/ProductsStatus';
 import Footer from './Footer';
 
-function InstagramIcon({ className = 'w-6 h-6' }) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-            <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
-            <circle cx="12" cy="12" r="4.2" />
-            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-        </svg>
-    );
-}
-
-function TikTokIcon({ className = 'w-6 h-6' }) {
-    return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-            <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5 2.59 2.59 0 0 1-2.59-2.59 2.59 2.59 0 0 1 2.59-2.59c.28 0 .54.04.79.12V9.68a5.69 5.69 0 0 0-.79-.05 5.68 5.68 0 0 0-5.68 5.68A5.68 5.68 0 0 0 9.86 21a5.68 5.68 0 0 0 5.68-5.68V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3a4.28 4.28 0 0 1-3.24-1.48Z" />
-        </svg>
-    );
-}
-
-function WhatsAppIcon({ className = 'w-6 h-6' }) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-            <path d="M12 2.75a9.25 9.25 0 0 0-7.97 13.95L3 21l4.42-1.15A9.25 9.25 0 1 0 12 2.75Z" />
-            <path
-                fill="currentColor"
-                stroke="none"
-                d="M15.48 13.8c-.2-.1-1.17-.58-1.35-.64-.18-.07-.31-.1-.45.1-.13.2-.51.64-.63.77-.11.13-.23.15-.43.05-.2-.1-.84-.31-1.6-.99-.59-.53-.99-1.18-1.1-1.38-.12-.2-.01-.31.09-.4.09-.09.2-.23.3-.35.1-.11.13-.2.2-.33.06-.13.03-.25-.02-.35-.05-.1-.45-1.07-.61-1.47-.16-.39-.32-.33-.45-.34h-.38c-.13 0-.35.05-.53.25-.18.2-.7.68-.7 1.66s.71 1.92.81 2.05c.1.13 1.4 2.14 3.4 3 .48.21.85.33 1.14.42.48.15.92.13 1.26.08.39-.06 1.17-.48 1.34-.94.16-.46.16-.86.11-.94-.05-.08-.18-.13-.38-.23Z"
-            />
-        </svg>
-    );
-}
-
 export default function CustomerLayout() {
     const { totalItems } = useCart();
     const { user } = useAuth();
@@ -58,6 +27,10 @@ export default function CustomerLayout() {
             ? 'font-bold text-[#111111]'
             : 'font-normal text-[#111111] hover:opacity-65'
         }`;
+
+    const userLabel = user
+        ? `Masuk sebagai ${user.name || user.email || 'Pelanggan'}`
+        : 'Masuk / Daftar';
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
@@ -130,10 +103,17 @@ export default function CustomerLayout() {
                         <Link
                             to="/login"
                             onClick={() => handleNavClick('/login')}
-                            aria-label="Akun Pelanggan"
-                            className="p-1 text-[#111111] hover:opacity-65 transition-opacity"
+                            title={userLabel}
+                            aria-label={userLabel}
+                            className="relative p-1 text-[#111111] hover:opacity-65 transition-opacity"
                         >
                             <User className="w-[17px] h-[17px]" strokeWidth={1.8} />
+                            {user && (
+                                <span
+                                    className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"
+                                    aria-hidden="true"
+                                />
+                            )}
                         </Link>
                     </div>
                 </nav>

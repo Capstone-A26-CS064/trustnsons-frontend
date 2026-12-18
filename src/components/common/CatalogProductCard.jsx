@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ShoppingCart } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
@@ -17,9 +17,17 @@ export default function CatalogProductCard({ product }) {
     const totalStock = Object.values(variants).reduce((sum, n) => sum + Number(n || 0), 0);
     const isAvailable = totalStock > 0;
 
-    const firstAvailableSize = sizes.find((s) => (variants[s] ?? 0) > 0) || sizes[0];
+    const firstAvailableSize = sizes.find((s) => Number(variants[s] ?? 0) > 0) || sizes[0];
     const [selectedSize, setSelectedSize] = useState(firstAvailableSize);
     const [justAdded, setJustAdded] = useState(false);
+
+    const currentSizeStock = Number(variants[selectedSize] ?? 0);
+
+    useEffect(() => {
+        if (currentSizeStock <= 0 && firstAvailableSize !== selectedSize) {
+            setSelectedSize(firstAvailableSize);
+        }
+    }, [product.id, currentSizeStock, firstAvailableSize, selectedSize]);
 
     const [rotation, setRotation] = useState(0);
     const [dragOffset, setDragOffset] = useState(0);
@@ -41,7 +49,7 @@ export default function CatalogProductCard({ product }) {
     const handleQuickAdd = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!isAvailable || (variants[selectedSize] ?? 0) <= 0) return;
+        if (!isAvailable || currentSizeStock <= 0) return;
 
         if (!user) {
             navigate('/login', {
@@ -118,7 +126,7 @@ export default function CatalogProductCard({ product }) {
                     <button
                         type="button"
                         onClick={handleQuickAdd}
-                        disabled={!isAvailable}
+                        disabled={!isAvailable || currentSizeStock <= 0}
                         title={user ? 'Tambah ke keranjang' : 'Masuk untuk belanja'}
                         aria-label={`Tambah ${product.name} ukuran ${selectedSize} ke keranjang`}
                         className={`w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${justAdded
@@ -238,7 +246,7 @@ export default function CatalogProductCard({ product }) {
 
                 <div className="flex items-center justify-center gap-[5px] mt-0.5 shrink-0">
                     {sizes.map((size) => {
-                        const inStock = (variants[size] ?? 0) > 0;
+                        const inStock = Number(variants[size] ?? 0) > 0;
                         const isSelected = selectedSize === size && inStock;
 
                         return (

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { X, ChevronDown, Info } from 'lucide-react';
+import { X, ChevronDown, Info, AlertCircle } from 'lucide-react';
 import { getErrorMessage } from '../../utils/api';
 import { formatRupiah } from '../../utils/helpers';
 import DraggableModal from '../common/DraggableModal';
 
 export default function ModalInputOngkir({ order, onClose, onSave }) {
-    const [saving, setSaving] = useState(false);
+    const [savingAction, setSavingAction] = useState(null);
+    const [error, setError] = useState('');
     const [courier, setCourier] = useState(order?.courier || 'J&T Express');
     const [shippingCost, setShippingCost] = useState(
         order?.shippingCost !== null && order?.shippingCost !== undefined
@@ -15,6 +16,8 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
 
     useEffect(() => {
         if (!order) return;
+        setError('');
+        setSavingAction(null);
         setCourier(
             order.courier && order.courier !== 'Menunggu Konfirmasi Admin'
                 ? order.courier
@@ -29,14 +32,34 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
 
     if (!order) return null;
 
-    const subtotal = order.items.reduce((sum, item) => sum + item.price * item.qty, 0);
-    const totalItems = order.items.reduce((sum, item) => sum + item.qty, 0);
-    const numericOngkir = Number(shippingCost) || 0;
+    const saving = Boolean(savingAction);
+    const items = order.items || [];
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const totalItems = items.reduce((sum, item) => sum + item.qty, 0);
+    const parsedOngkir = Number(shippingCost);
+    const numericOngkir = Number.isNaN(parsedOngkir) ? 0 : Math.max(0, parsedOngkir);
     const totalAkhir = subtotal + numericOngkir;
+
+    const cleanPhone = String(order.customer?.phone || '')
+        .replace(/\D/g, '')
+        .replace(/^0/, '62');
+    const hasValidPhone = cleanPhone.length >= 8;
 
     const handleSave = async (sendWa = false) => {
         if (saving) return;
-        setSaving(true);
+        setError('');
+
+        if (shippingCost === '' || Number.isNaN(parsedOngkir) || parsedOngkir < 0) {
+            setError('Nominal ongkos kirim harus berupa angka 0 atau lebih.');
+            return;
+        }
+
+        if (sendWa && !hasValidPhone) {
+            setError('Nomor WhatsApp pelanggan tidak tersedia. Gunakan "Simpan Saja".');
+            return;
+        }
+
+        setSavingAction(sendWa ? 'wa' : 'save');
         try {
             await onSave(order.id, {
                 courier,
@@ -44,8 +67,7 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 status: 'Menunggu Bayar',
             });
 
-            if (sendWa) {
-                const phone = (order.customer?.phone || '6281234567890').replace(/^0/, '62');
+            if (sendWa && hasValidPhone) {
                 const msg = encodeURIComponent(
                     `Halo ${order.customer?.name || 'Pelanggan'}, rincian pesanan *${order.id}* Trust & Sons:\n` +
                     `• Subtotal (${totalItems} item): ${formatRupiah(subtotal)}\n` +
@@ -53,14 +75,14 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                     `• *Total Akhir: ${formatRupiah(totalAkhir)}*\n\n` +
                     `Silakan lakukan pembayaran agar pesanan segera kami proses.`
                 );
-                window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+                window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank', 'noopener,noreferrer');
             }
 
             onClose();
         } catch (err) {
-            alert(getErrorMessage(err));
+            setError(getErrorMessage(err));
         } finally {
-            setSaving(false);
+            setSavingAction(null);
         }
     };
 
@@ -69,7 +91,8 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
             <button
                 type="button"
                 onClick={onClose}
-                className="absolute right-6 top-6 text-[#8C8E8D] hover:text-black cursor-pointer"
+                disabled={saving}
+                className="absolute right-6 top-6 text-[#8C8E8D] hover:text-black cursor-pointer disabled:opacity-40"
                 aria-label="Tutup"
             >
                 <X className="w-5 h-5" />
@@ -104,7 +127,8 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                         <select
                             value={courier}
                             onChange={(e) => setCourier(e.target.value)}
-                            className="w-full h-[40px] rounded-full border border-[#8C8E8D] px-4 pr-10 text-[15px] text-[#090F15] bg-white appearance-none focus:outline-none focus:border-[#141937]"
+                            disabled={saving}
+                            className="w-full h-[40px] rounded-full border border-[#8C8E8D] px-4 pr-10 text-[15px] text-[#090F15] bg-white appearance-none focus:outline-none focus:border-[#141937] disabled:opacity-60"
                         >
                             <option value="J&T Express">J&amp;T Express</option>
                             <option value="JNE Reguler">JNE Reguler</option>
@@ -131,8 +155,12 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                             min="0"
                             step="1000"
                             value={shippingCost}
-                            onChange={(e) => setShippingCost(e.target.value)}
-                            className="w-full h-[40px] rounded-full border border-[#8C8E8D] pl-10 pr-4 text-[15px] font-light text-[#090F15] focus:outline-none focus:border-[#141937]"
+                            onChange={(e) => {
+                                setShippingCost(e.target.value);
+                                if (error) setError('');
+                            }}
+                            disabled={saving}
+                            className="w-full h-[40px] rounded-full border border-[#8C8E8D] pl-10 pr-4 text-[15px] font-light text-[#090F15] focus:outline-none focus:border-[#141937] disabled:opacity-60"
                         />
                     </div>
                 </div>
@@ -157,29 +185,50 @@ export default function ModalInputOngkir({ order, onClose, onSave }) {
                 </div>
             </div>
 
+            {error && (
+                <div className="mt-4 flex items-center gap-2 rounded-[12px] bg-red-50 px-4 py-2.5 text-xs sm:text-sm text-red-700">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{error}</span>
+                </div>
+            )}
+
             <div className="mt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="font-poppins text-xs sm:text-[13.5px] font-light text-black flex items-start gap-1.5 max-w-[340px]">
-                    <Info className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                        Status pesanan akan berubah menjadi &ldquo;Menunggu Bayar&rdquo; setelah
-                        ongkir disimpan.
-                    </span>
-                </p>
+                <div className="space-y-1 max-w-[340px]">
+                    <p className="font-poppins text-xs sm:text-[13.5px] font-light text-black flex items-start gap-1.5">
+                        <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                            Status pesanan akan berubah menjadi &ldquo;Menunggu Bayar&rdquo; setelah
+                            ongkir disimpan.
+                        </span>
+                    </p>
+                    {!hasValidPhone && (
+                        <p className="font-poppins text-xs text-amber-700 pl-5">
+                            Nomor WhatsApp pelanggan belum tercatat, jadi hanya bisa &ldquo;Simpan Saja&rdquo;.
+                        </p>
+                    )}
+                </div>
 
                 <div className="flex items-center justify-end gap-2.5 shrink-0">
                     <button
                         type="button"
+                        disabled={saving}
                         onClick={() => handleSave(false)}
-                        className="font-poppins px-5 py-2.5 rounded-full border border-[#121934] text-[#121934] text-sm sm:text-[15px] font-medium hover:bg-[#121934]/5 transition-colors cursor-pointer"
+                        className="font-poppins px-5 py-2.5 rounded-full border border-[#121934] text-[#121934] text-sm sm:text-[15px] font-medium hover:bg-[#121934]/5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Simpan Saja
+                        {savingAction === 'save' ? 'Menyimpan...' : 'Simpan Saja'}
                     </button>
                     <button
                         type="button"
+                        disabled={saving || !hasValidPhone}
+                        title={
+                            hasValidPhone
+                                ? 'Simpan ongkir dan kirim rincian via WhatsApp'
+                                : 'Nomor WhatsApp pelanggan tidak tersedia'
+                        }
                         onClick={() => handleSave(true)}
-                        className="font-poppins px-6 py-2.5 rounded-full bg-[#121934] text-white text-sm sm:text-[15px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
+                        className="font-poppins px-6 py-2.5 rounded-full bg-[#121934] text-white text-sm sm:text-[15px] font-medium hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Simpan &amp; Kirim WA
+                        {savingAction === 'wa' ? 'Menyimpan...' : 'Simpan & Kirim WA'}
                     </button>
                 </div>
             </div>

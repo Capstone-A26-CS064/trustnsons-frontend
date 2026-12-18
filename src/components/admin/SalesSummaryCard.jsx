@@ -19,6 +19,17 @@ const formatPct = (val) => {
   return `${num > 0 ? '+' : ''}${num}%`;
 };
 
+const formatChannelValue = (val) => {
+  if (typeof val === 'number') return formatRupiah(val);
+  if (val && typeof val === 'object') {
+    const parts = [];
+    if (val.orders !== undefined) parts.push(`${val.orders} pesanan`);
+    if (val.revenue !== undefined) parts.push(formatRupiah(val.revenue));
+    return parts.length > 0 ? parts.join(' • ') : '-';
+  }
+  return String(val ?? '-');
+};
+
 const getFriendlySalesError = (err) => {
   const status = err?.response?.status;
   const backendMsg = getErrorMessage(err);
@@ -42,6 +53,8 @@ export default function SalesSummaryCard({ orders = [] }) {
 
   const payloadPreview = buildSalesPayload(orders, DEFAULT_BUSINESS_TZ);
   const currentDate = payloadPreview.date;
+  const todayTxCount = payloadPreview.transactions.length;
+  const hasTransactionsToday = todayTxCount > 0;
   const currentResult = summaryByDate[currentDate] || null;
 
   const handleGenerate = async () => {
@@ -98,8 +111,13 @@ export default function SalesSummaryCard({ orders = [] }) {
         <button
           type="button"
           onClick={handleGenerate}
-          disabled={status === 'loading'}
-          className="font-poppins px-4 py-2 rounded-full bg-[#141937] text-white text-sm font-medium inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer"
+          disabled={status === 'loading' || !hasTransactionsToday}
+          title={
+            hasTransactionsToday
+              ? 'Buat ringkasan penjualan hari ini dengan AI'
+              : 'Belum ada pesanan lunas hari ini'
+          }
+          className="font-poppins px-4 py-2 rounded-full bg-[#141937] text-white text-sm font-medium inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer"
         >
           {status === 'loading' ? (
             <>
@@ -120,9 +138,10 @@ export default function SalesSummaryCard({ orders = [] }) {
         </button>
       </div>
 
-      {!payloadPreview.transactions.length && !currentResult && (
+      {!hasTransactionsToday && !currentResult && (
         <div className="rounded-2xl bg-[#F9FAFB] border border-black/10 p-4 text-sm text-[#4B5563]">
-          Belum ada penjualan hari ini.
+          Belum ada pesanan lunas hari ini. Ringkasan AI dapat dibuat setelah
+          terdapat minimal 1 transaksi terkonfirmasi.
         </div>
       )}
 
@@ -259,7 +278,7 @@ export default function SalesSummaryCard({ orders = [] }) {
                       <div key={ch} className="flex justify-between gap-2">
                         <span>{ch}</span>
                         <span className="font-medium">
-                          {typeof val === 'number' ? formatRupiah(val) : String(val)}
+                          {formatChannelValue(val)}
                         </span>
                       </div>
                     ))}
