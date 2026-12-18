@@ -433,22 +433,9 @@ export default function ProductDetailPage() {
                             </h2>
 
                             <div className="w-full min-h-[129px] rounded-[19px] border border-[#D3D1CE] px-5 py-4 text-[13px] font-light text-[#1A1B16] leading-relaxed">
-                                <p>{product.description || 'Belum ada deskripsi untuk produk ini.'}</p>
-
-                                {(product.material || product.fit) && (
-                                    <div className="mt-3 pt-2.5 border-t border-[#D3D1CE]/60 flex flex-wrap gap-x-6 gap-y-1 text-[12px]">
-                                        {product.material && (
-                                            <span>
-                                                <strong className="font-semibold">Bahan:</strong> {product.material}
-                                            </span>
-                                        )}
-                                        {product.fit && (
-                                            <span>
-                                                <strong className="font-semibold">Potongan:</strong> {product.fit}
-                                            </span>
-                                        )}
-                                    </div>
-                                )}
+                                <p className="whitespace-pre-line">
+                                    {product.description || 'Belum ada deskripsi untuk produk ini.'}
+                                </p>
                             </div>
                         </div>
                     </div>
