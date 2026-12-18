@@ -593,7 +593,7 @@ export default function MockupGeneratorPage() {
         previewSide === 'Depan' ? generatedMockup.front : generatedMockup.back;
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-8 min-w-0">
             <div className="font-poppins">
                 <h1 className="text-3xl sm:text-[34px] font-medium text-black leading-tight">
                     AI Mockup Generator
@@ -603,8 +603,8 @@ export default function MockupGeneratorPage() {
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1.43fr_1fr] gap-7 items-stretch">
-                <div className="bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col justify-between gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-7 items-stretch">
+                <div className="min-w-0 bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col justify-between gap-5">
                     <h2 className="font-poppins text-xl sm:text-[25px] font-medium text-black leading-none">
                         1. Foto &amp; Pengaturan
                     </h2>
@@ -636,7 +636,7 @@ export default function MockupGeneratorPage() {
                                     </div>
                                     <div
                                         onClick={() => frontInputRef.current?.click()}
-                                        className="w-[176px] h-[176px] rounded-[17px] overflow-hidden bg-[#F5F5F4] cursor-pointer"
+                                        className="w-full max-w-[176px] aspect-square rounded-[17px] overflow-hidden bg-[#F5F5F4] cursor-pointer"
                                     >
                                         <img
                                             src={rawFront}
@@ -688,7 +688,7 @@ export default function MockupGeneratorPage() {
                                     </div>
                                     <div
                                         onClick={() => backInputRef.current?.click()}
-                                        className="w-[176px] h-[176px] rounded-[17px] overflow-hidden bg-[#F5F5F4] cursor-pointer"
+                                        className="w-full max-w-[176px] aspect-square rounded-[17px] overflow-hidden bg-[#F5F5F4] cursor-pointer"
                                     >
                                         <img
                                             src={rawBack}
@@ -883,14 +883,14 @@ export default function MockupGeneratorPage() {
                     </button>
                 </div>
 
-                <div className="bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col items-center justify-between gap-6">
+                <div className="min-w-0 overflow-hidden bg-white rounded-[20px] p-6 sm:p-[30px] flex flex-col gap-5">
                     <h2 className="font-poppins w-full text-xl sm:text-[25px] font-medium text-black leading-none">
                         2. Hasil Mockup Katalog
                     </h2>
 
-                    <div className="w-full flex items-center justify-between gap-2">
+                    <div className="w-full min-w-0 flex flex-wrap items-center justify-between gap-2">
                         <span
-                            className={`font-poppins text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
+                            className={`font-poppins text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0 ${
                                 isLocalFallback
                                     ? 'bg-amber-100 text-amber-900 border border-amber-300'
                                     : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
@@ -900,7 +900,7 @@ export default function MockupGeneratorPage() {
                         </span>
 
                         {!isLocalFallback && mockupMeta?.provider && (
-                            <span className="font-poppins text-[11px] text-[#8C8E8D] truncate">
+                            <span className="font-poppins text-[11px] text-[#8C8E8D] truncate max-w-full">
                                 {mockupMeta.provider}
                                 {mockupMeta.seed !== null && mockupMeta.seed !== undefined
                                     ? ` • seed ${mockupMeta.seed}`
@@ -910,74 +910,78 @@ export default function MockupGeneratorPage() {
                         )}
                     </div>
 
-                    <div className="h-[30px] rounded-full border border-[#141937] p-1 inline-flex items-center gap-1">
-                        {['Depan', 'Belakang'].map((side) => {
-                            const active = previewSide === side;
-                            return (
-                                <button
-                                    key={side}
-                                    type="button"
-                                    onClick={() => {
-                                        setPreviewSide(side);
-                                        setView(side === 'Belakang' ? 'back' : 'front');
-                                        setImageLoadError(false);
-                                    }}
-                                    className={`font-poppins px-4 h-full rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                                        active
-                                            ? 'bg-[#141937] text-white'
-                                            : 'text-[#141937] hover:bg-[#141937]/5'
-                                    }`}
-                                >
-                                    {side}
-                                </button>
-                            );
-                        })}
+                    <div className="w-full flex justify-center">
+                        <div className="h-[30px] rounded-full border border-[#141937] p-1 inline-flex items-center gap-1">
+                            {['Depan', 'Belakang'].map((side) => {
+                                const active = previewSide === side;
+                                return (
+                                    <button
+                                        key={side}
+                                        type="button"
+                                        onClick={() => {
+                                            setPreviewSide(side);
+                                            setView(side === 'Belakang' ? 'back' : 'front');
+                                            setImageLoadError(false);
+                                        }}
+                                        className={`font-poppins px-4 h-full rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                                            active
+                                                ? 'bg-[#141937] text-white'
+                                                : 'text-[#141937] hover:bg-[#141937]/5'
+                                        }`}
+                                    >
+                                        {side}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div className="w-full h-[261px] rounded-[23px] border border-[#141937] p-4 flex items-center justify-center bg-white overflow-hidden">
-                        {isGenerating ? (
-                            <div className="flex flex-col items-center gap-2 text-[#141937]">
-                                <Loader2 className="w-7 h-7 animate-spin" />
-                                <p className="font-poppins text-xs text-[#8C8E8D] text-center">
-                                    {statusNote || 'Merapikan latar & pencahayaan studio...'}{' '}
-                                    ({formatTimer(elapsedSec)})
+                    <div className="relative w-full h-[280px] sm:h-[320px] lg:flex-1 lg:min-h-[320px] rounded-[23px] border border-[#141937] bg-white overflow-hidden">
+                        <div className="absolute inset-4 flex items-center justify-center">
+                            {isGenerating ? (
+                                <div className="flex flex-col items-center gap-2 text-[#141937] px-2">
+                                    <Loader2 className="w-7 h-7 animate-spin" />
+                                    <p className="font-poppins text-xs text-[#8C8E8D] text-center">
+                                        {statusNote || 'Merapikan latar & pencahayaan studio...'}{' '}
+                                        ({formatTimer(elapsedSec)})
+                                    </p>
+                                </div>
+                            ) : imageLoadError ? (
+                                <div className="flex flex-col items-center gap-2 text-center px-4">
+                                    <p className="font-poppins text-xs text-red-700">
+                                        Gambar tidak bisa dimuat.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setImageLoadError(false);
+                                            handleGenerate();
+                                        }}
+                                        className="font-poppins px-3 py-1 rounded-full bg-[#141937] text-white text-xs cursor-pointer"
+                                    >
+                                        Coba lagi
+                                    </button>
+                                </div>
+                            ) : activePreviewImage ? (
+                                <img
+                                    src={activePreviewImage}
+                                    alt={`Hasil Mockup ${previewSide}`}
+                                    onError={() => setImageLoadError(true)}
+                                    className="max-w-full max-h-full w-auto h-auto object-contain rounded-[14px]"
+                                />
+                            ) : (
+                                <p className="font-poppins text-xs text-[#8C8E8D] text-center px-4">
+                                    {previewSide === 'Belakang'
+                                        ? 'Belum ada foto tampak belakang. Unggah di slot kanan lalu klik Generate Mockup AI.'
+                                        : 'Belum ada hasil mockup. Unggah foto produk lalu klik Generate Mockup AI.'}
                                 </p>
-                            </div>
-                        ) : imageLoadError ? (
-                            <div className="flex flex-col items-center gap-2 text-center px-4">
-                                <p className="font-poppins text-xs text-red-700">
-                                    Gambar tidak bisa dimuat.
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setImageLoadError(false);
-                                        handleGenerate();
-                                    }}
-                                    className="font-poppins px-3 py-1 rounded-full bg-[#141937] text-white text-xs cursor-pointer"
-                                >
-                                    Coba lagi
-                                </button>
-                            </div>
-                        ) : activePreviewImage ? (
-                            <img
-                                src={activePreviewImage}
-                                alt={`Hasil Mockup ${previewSide}`}
-                                onError={() => setImageLoadError(true)}
-                                className="max-w-full max-h-full object-contain rounded-[14px]"
-                            />
-                        ) : (
-                            <p className="font-poppins text-xs text-[#8C8E8D] text-center px-4">
-                                {previewSide === 'Belakang'
-                                    ? 'Belum ada foto tampak belakang. Unggah di slot kanan lalu klik Generate Mockup AI.'
-                                    : 'Belum ada hasil mockup. Unggah foto produk lalu klik Generate Mockup AI.'}
-                            </p>
-                        )}
+                            )}
+                        </div>
                     </div>
 
                     {statusNote && !isGenerating && (
                         <div className="w-full rounded-[14px] bg-red-50 border border-red-200 p-3 flex flex-col items-center gap-2 text-center">
-                            <p className="font-poppins text-[11.5px] text-red-700">
+                            <p className="font-poppins text-[11.5px] text-red-700 break-words w-full">
                                 {statusNote}
                             </p>
                             {isLocalFallback && (
@@ -992,12 +996,12 @@ export default function MockupGeneratorPage() {
                         </div>
                     )}
 
-                    <div className="w-full flex items-center justify-end gap-2.5">
+                    <div className="w-full flex flex-wrap items-center justify-center gap-2.5 pt-1">
                         <button
                             type="button"
                             onClick={handleDownloadPng}
                             disabled={!activePreviewImage}
-                            className="font-poppins px-4 py-2 rounded-full border border-[#121934] text-[#121934] text-[15px] font-medium inline-flex items-center gap-1.5 hover:bg-[#121934]/5 disabled:opacity-40 transition-colors cursor-pointer"
+                            className="font-poppins px-4 py-2 rounded-full border border-[#121934] text-[#121934] text-[14px] sm:text-[15px] font-medium inline-flex items-center gap-1.5 hover:bg-[#121934]/5 disabled:opacity-40 transition-colors cursor-pointer"
                         >
                             <Download className="w-3.5 h-3.5" />
                             <span>Unduh PNG</span>
@@ -1006,7 +1010,7 @@ export default function MockupGeneratorPage() {
                             type="button"
                             onClick={handleSaveMockup}
                             disabled={!generatedMockup.front && !generatedMockup.back}
-                            className="font-poppins px-5 py-2 rounded-full bg-[#121934] text-white text-[15px] font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 transition-opacity cursor-pointer"
+                            className="font-poppins px-5 py-2 rounded-full bg-[#121934] text-white text-[14px] sm:text-[15px] font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 transition-opacity cursor-pointer"
                         >
                             {saveSuccess ? (
                                 <>
@@ -1021,7 +1025,7 @@ export default function MockupGeneratorPage() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-[20px] p-6 sm:p-[30px] space-y-5">
+            <div className="min-w-0 bg-white rounded-[20px] p-6 sm:p-[30px] space-y-5">
                 <h2 className="font-poppins text-xl sm:text-[25px] font-medium text-black leading-none">
                     Riwayat Mockup Terbaru
                 </h2>
@@ -1032,7 +1036,7 @@ export default function MockupGeneratorPage() {
                             key={item.id}
                             type="button"
                             onClick={() => handleLoadFromHistory(item)}
-                            className="flex items-center gap-3 p-2.5 rounded-[20px] border border-black text-left hover:bg-[#E1E1D9]/35 transition-colors cursor-pointer"
+                            className="min-w-0 flex items-center gap-3 p-2.5 rounded-[20px] border border-black text-left hover:bg-[#E1E1D9]/35 transition-colors cursor-pointer"
                         >
                             <div className="w-[74px] h-[74px] rounded-[11px] border border-[#8C8E8D] p-[5px] shrink-0 bg-white">
                                 <img
