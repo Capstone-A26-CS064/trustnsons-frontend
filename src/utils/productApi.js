@@ -73,3 +73,43 @@ export const saveProductApi = async (product, id) => {
 };
 
 export const deleteProductApi = (id) => api.delete(`/products/${id}`);
+
+const mapBestSellersResponse = (raw = {}) => ({
+    mode: raw.mode === 'manual' ? 'manual' : 'auto',
+    manualProductIds: Array.isArray(raw.manual_product_ids)
+        ? raw.manual_product_ids.map((id) => String(id))
+        : [],
+    autoSource: raw.auto_source || 'catalog_fallback',
+    monthLabel: raw.month_label || '',
+    products: Array.isArray(raw.products) ? raw.products.map(fromApi) : [],
+    autoRanking: Array.isArray(raw.auto_ranking)
+        ? raw.auto_ranking.map((r) => ({
+              productId: String(r.product_id),
+              productName: r.product_name || '',
+              currentMonthQty: Number(r.current_month_qty) || 0,
+              currentMonthRevenue: Number(r.current_month_revenue) || 0,
+              totalQty: Number(r.total_qty) || 0,
+              totalRevenue: Number(r.total_revenue) || 0,
+              stockTotal: Number(r.stock_total) || 0,
+          }))
+        : [],
+});
+
+export const fetchBestSellersApi = async () => {
+    const { data } = await api.get('/products/best-sellers');
+    return mapBestSellersResponse(data?.data || {});
+};
+
+export const saveBestSellersConfigApi = async ({ mode, productIds = [] }) => {
+    const { data } = await api.put('/products/best-sellers', {
+        mode: mode === 'manual' ? 'manual' : 'auto',
+        product_ids: productIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0),
+    });
+    try {
+        localStorage.setItem('tns_best_sellers_sync', String(Date.now()));
+    } catch {
+        // abaikan jika storage tidak tersedia
+    }
+    window.dispatchEvent(new Event('tns_best_sellers_updated'));
+    return mapBestSellersResponse(data?.data || {});
+};

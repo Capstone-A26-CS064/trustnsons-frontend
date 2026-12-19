@@ -8,6 +8,7 @@ import {
     HOME_MEDIA_STORAGE_KEY,
     loadHomeMedia,
 } from '../../utils/homeMediaStorage';
+import { fetchBestSellersApi } from '../../utils/productApi';
 import BrandLogo from '../../components/common/BrandLogo';
 
 const ORDER_STEPS = [
@@ -53,6 +54,7 @@ function WhatsAppIcon({ className = 'w-6 h-6' }) {
 export default function HomePage() {
     const { products } = useOrders();
     const [homeMedia, setHomeMedia] = useState(() => loadHomeMedia());
+    const [apiBestSellers, setApiBestSellers] = useState(null);
 
     const [heroIndex, setHeroIndex] = useState(0);
 
@@ -118,10 +120,41 @@ export default function HomePage() {
         }
     }, [quoteSlide, quoteImages.length]);
 
+    useEffect(() => {
+        let active = true;
+        const loadBestSellers = async () => {
+            try {
+                const res = await fetchBestSellersApi();
+                if (active && Array.isArray(res.products) && res.products.length > 0) {
+                    setApiBestSellers(res.products);
+                }
+            } catch {
+                // fallback ke daftar katalog jika endpoint belum tersedia
+            }
+        };
+
+        loadBestSellers();
+
+        const handleUpdate = () => loadBestSellers();
+        const handleStorage = (e) => {
+            if (e.key === 'tns_best_sellers_sync') loadBestSellers();
+        };
+        window.addEventListener('tns_best_sellers_updated', handleUpdate);
+        window.addEventListener('storage', handleStorage);
+        return () => {
+            active = false;
+            window.removeEventListener('tns_best_sellers_updated', handleUpdate);
+            window.removeEventListener('storage', handleStorage);
+        };
+    }, []);
+
     const catalogList = products.filter(
         (item) => item.publishStatus !== 'Arsip'
     );
-    const bestSellers = catalogList.slice(0, 3);
+    const bestSellers =
+        apiBestSellers && apiBestSellers.length > 0
+            ? apiBestSellers.slice(0, 3)
+            : catalogList.slice(0, 3);
 
     const getProductSortTime = (item) => {
         const raw = item?.createdAt || item?.created_at || item?.updatedAt || item?.updated_at;

@@ -66,10 +66,10 @@ export function SizeDistributionChart({ data = [], selectedBatch }) {
         <div className="bg-white rounded-[18px] p-5 flex flex-col justify-between">
             <div className="pb-2.5 border-b border-black">
                 <h3 className="font-poppins text-xs font-medium text-black">
-                    Distribusi Pemesanan per Ukuran ({selectedBatch})
+                    Jumlah Terjual per Ukuran ({selectedBatch})
                 </h3>
                 <p className="text-[10.5px] text-[#8C8E8D] mt-0.5">
-                    Jumlah dipesan (pcs) dan persentase kontribusi per ukuran
+                    Banyaknya produk terjual dan persentasenya untuk setiap ukuran
                 </p>
             </div>
 
@@ -118,10 +118,10 @@ export function UnpickedRatioChart({ data = [], selectedBatch }) {
         <div className="bg-white rounded-[18px] p-5 flex flex-col justify-between">
             <div className="pb-2.5 border-b border-black">
                 <h3 className="font-poppins text-xs font-medium text-black">
-                    Persentase Belum Diambil / Pending per Ukuran ({selectedBatch})
+                    Pesanan Belum Lunas per Ukuran ({selectedBatch})
                 </h3>
                 <p className="text-[10.5px] text-[#8C8E8D] mt-0.5">
-                    [BQ 1.2] Pesanan berstatus Menunggu Ongkir / Menunggu Bayar (belum dikonfirmasi)
+                    Persentase pesanan yang masih menunggu ongkir atau pembayaran
                 </p>
             </div>
 
@@ -197,10 +197,10 @@ export function ColorDonutChart({ data = [], totalPcs = 0, selectedBatch }) {
         <div className="bg-white rounded-[18px] p-5 flex flex-col justify-between">
             <div className="pb-2.5 border-b border-black">
                 <h3 className="font-poppins text-xs font-medium text-black">
-                    Kontribusi Penjualan Berdasarkan Warna ({selectedBatch})
+                    Penjualan per Warna ({selectedBatch})
                 </h3>
                 <p className="text-[10.5px] text-[#8C8E8D] mt-0.5">
-                    Proporsi jumlah pcs terjual untuk setiap warna produk
+                    Perbandingan jumlah produk terjual untuk setiap pilihan warna
                 </p>
             </div>
 
@@ -284,10 +284,10 @@ export function SizeColorHeatmap({ heatmap, selectedBatch }) {
         <div className="bg-white rounded-[18px] p-5 flex flex-col justify-between">
             <div className="pb-2.5 border-b border-black">
                 <h3 className="font-poppins text-xs font-medium text-black">
-                    Heatmap Kombinasi Ukuran vs Warna ({selectedBatch})
+                    Penjualan per Ukuran &amp; Warna ({selectedBatch})
                 </h3>
                 <p className="text-[10.5px] text-[#8C8E8D] mt-0.5">
-                    [BQ 2.2] Intensitas warna menunjukkan jumlah pcs terjual pada tiap kombinasi
+                    Warna kotak lebih gelap menunjukkan jumlah terjual lebih banyak
                 </p>
             </div>
 
@@ -361,25 +361,29 @@ export function SizeColorHeatmap({ heatmap, selectedBatch }) {
     );
 }
 
-export function BatchRevenueBarChart({ data = [] }) {
+export function BatchRevenueBarChart({ data = [], periodLabel = 'Batch' }) {
     const maxRev = Math.max(...data.map((d) => d.totalRevenue), 1);
+    const periodLower = periodLabel.toLowerCase();
 
     return (
         <div className="bg-white rounded-[18px] p-5 flex flex-col justify-between">
             <div className="pb-2.5 border-b border-black">
                 <h3 className="font-poppins text-xs font-medium text-black">
-                    Total Pendapatan per Batch (Rp)
+                    Pendapatan per {periodLabel}
                 </h3>
                 <p className="text-[10.5px] text-[#8C8E8D] mt-0.5">
-                    Perbandingan omzet antar batch berdasarkan filter ukuran &amp; warna
+                    Perbandingan total pendapatan di setiap {periodLower}
                 </p>
             </div>
 
             {data.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#8C8E8D]">Belum ada data batch.</div>
+                <div className="py-12 text-center text-xs text-[#8C8E8D]">
+                    Belum ada data {periodLower}.
+                </div>
             ) : (
                 <div className="pt-8 pb-2 px-2 flex items-end justify-around gap-3 min-h-[220px]">
                     {data.map((item, idx) => {
+                        const itemLabel = item.label || item.batch;
                         const heightPct = Math.max(8, Math.round((item.totalRevenue / maxRev) * 100));
                         const displayLabel =
                             data.length <= 5
@@ -387,14 +391,17 @@ export function BatchRevenueBarChart({ data = [] }) {
                                 : formatCompactRupiah(item.totalRevenue);
                         return (
                             <div
-                                key={item.batch}
+                                key={item.monthKey || itemLabel}
                                 className="flex-1 max-w-[130px] flex flex-col items-center gap-1.5"
                             >
                                 <span
-                                    className="font-poppins text-[10px] font-medium text-[#090F15] text-center whitespace-nowrap"
-                                    title={formatRupiah(item.totalRevenue)}
+                                    className="font-poppins text-[10px] font-medium text-[#090F15] text-center whitespace-nowrap leading-tight"
+                                    title={`${formatRupiah(item.totalRevenue)} (${item.totalPcs} pcs)`}
                                 >
                                     {displayLabel}
+                                    <span className="block text-[9px] text-[#8C8E8D] font-normal">
+                                        ({item.totalPcs} pcs)
+                                    </span>
                                 </span>
                                 <div className="w-full max-w-[48px] bg-[#E1E1D9]/60 rounded-t-lg h-[140px] flex items-end overflow-hidden">
                                     <div
@@ -404,11 +411,11 @@ export function BatchRevenueBarChart({ data = [] }) {
                                                 BATCH_BAR_PALETTE[idx % BATCH_BAR_PALETTE.length],
                                         }}
                                         className="w-full rounded-t-lg transition-all duration-300"
-                                        title={`${item.batch}: ${formatRupiah(item.totalRevenue)}`}
+                                        title={`${itemLabel}: ${formatRupiah(item.totalRevenue)}`}
                                     />
                                 </div>
                                 <span className="font-poppins text-[11px] font-medium text-[#141937] text-center truncate max-w-full">
-                                    {item.batch}
+                                    {itemLabel}
                                 </span>
                             </div>
                         );
@@ -419,37 +426,43 @@ export function BatchRevenueBarChart({ data = [] }) {
     );
 }
 
-export function BatchPcsLineChart({ data = [] }) {
+export function BatchPcsLineChart({ data = [], periodLabel = 'Batch' }) {
+    const periodLower = periodLabel.toLowerCase();
+
     if (data.length === 0) {
         return (
             <div className="bg-white rounded-[18px] p-5">
                 <div className="pb-2.5 border-b border-black">
                     <h3 className="font-poppins text-xs font-medium text-black">
-                        Tren Jumlah Pcs Terjual per Batch
+                        Jumlah Terjual per {periodLabel}
                     </h3>
                 </div>
-                <div className="py-12 text-center text-xs text-[#8C8E8D]">Belum ada data batch.</div>
+                <div className="py-12 text-center text-xs text-[#8C8E8D]">
+                    Belum ada data {periodLower}.
+                </div>
             </div>
         );
     }
 
     const width = 460;
-    const height = 200;
-    const padX = 46;
-    const padTop = 32;
+    const height = 210;
+    const padLeft = 56;
+    const padRight = 38;
+    const padTop = 38;
     const padBottom = 34;
-    const plotW = width - padX * 2;
+    const plotW = width - padLeft - padRight;
     const plotH = height - padTop - padBottom;
     const rawMax = Math.max(...data.map((d) => d.totalPcs), 1);
     const maxPcs = rawMax <= 2 ? 2 : Math.ceil(rawMax / 2) * 2;
 
     const points = data.map((d, idx) => {
+        const itemLabel = d.label || d.batch;
         const x =
             data.length === 1
-                ? width / 2
-                : padX + (idx / (data.length - 1)) * plotW;
+                ? padLeft + plotW / 2
+                : padLeft + (idx / (data.length - 1)) * plotW;
         const y = padTop + plotH - (d.totalPcs / maxPcs) * plotH;
-        return { ...d, x, y };
+        return { ...d, itemLabel, x, y };
     });
 
     const linePath = points
@@ -465,31 +478,30 @@ export function BatchPcsLineChart({ data = [] }) {
         <div className="bg-white rounded-[18px] p-5 flex flex-col justify-between">
             <div className="pb-2.5 border-b border-black">
                 <h3 className="font-poppins text-xs font-medium text-black">
-                    Tren Jumlah Pcs Terjual per Batch
+                    Jumlah Terjual per {periodLabel}
                 </h3>
                 <p className="text-[10.5px] text-[#8C8E8D] mt-0.5">
-                    Perkembangan volume penjualan (pcs) dari batch ke batch
+                    Perkembangan jumlah produk terjual dari {periodLower} ke {periodLower}
                 </p>
             </div>
 
             <div className="pt-4">
-                <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[200px] overflow-visible">
-                    {/* Grid lines */}
+                <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[210px] overflow-visible">
                     {[0, 0.5, 1].map((step) => {
                         const y = padTop + plotH * (1 - step);
                         const labelVal = Math.round(maxPcs * step);
                         return (
                             <g key={step}>
                                 <line
-                                    x1={padX}
+                                    x1={padLeft}
                                     y1={y}
-                                    x2={width - padX}
+                                    x2={width - padRight}
                                     y2={y}
                                     stroke="#E1E1D9"
                                     strokeDasharray="4 4"
                                 />
                                 <text
-                                    x={padX - 10}
+                                    x={padLeft - 12}
                                     y={y + 4}
                                     textAnchor="end"
                                     fontSize="10"
@@ -515,7 +527,7 @@ export function BatchPcsLineChart({ data = [] }) {
                     )}
 
                     {points.map((p) => (
-                        <g key={p.batch}>
+                        <g key={p.monthKey || p.itemLabel}>
                             <circle
                                 cx={p.x}
                                 cy={p.y}
@@ -526,7 +538,7 @@ export function BatchPcsLineChart({ data = [] }) {
                             />
                             <text
                                 x={p.x}
-                                y={p.y - 12}
+                                y={p.y - 14}
                                 textAnchor="middle"
                                 fontSize="11"
                                 fontWeight="600"
@@ -542,7 +554,7 @@ export function BatchPcsLineChart({ data = [] }) {
                                 fontWeight="500"
                                 fill="#141937"
                             >
-                                {p.batch}
+                                {p.itemLabel}
                             </text>
                         </g>
                     ))}

@@ -100,11 +100,10 @@ export default function SalesSummaryCard({ orders = [] }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-poppins text-xl font-medium text-black">
-            Ringkasan AI Hari Ini ({currentDate})
+            Ringkasan Penjualan Hari Ini ({currentDate})
           </h2>
           <p className="text-xs text-[#6B7280] mt-1">
-            Zona waktu {DEFAULT_BUSINESS_TZ}. Hanya menghitung pesanan lunas /
-            terkonfirmasi (tidak termasuk dibatalkan).
+            Hanya menghitung pesanan yang sudah lunas (tidak termasuk pesanan dibatalkan).
           </p>
         </div>
 
@@ -140,8 +139,8 @@ export default function SalesSummaryCard({ orders = [] }) {
 
       {!hasTransactionsToday && !currentResult && (
         <div className="rounded-2xl bg-[#F9FAFB] border border-black/10 p-4 text-sm text-[#4B5563]">
-          Belum ada pesanan lunas hari ini. Ringkasan AI dapat dibuat setelah
-          terdapat minimal 1 transaksi terkonfirmasi.
+          Belum ada pesanan lunas hari ini. Ringkasan bisa dibuat setelah ada minimal
+          1 pesanan yang dikonfirmasi lunas.
         </div>
       )}
 
@@ -185,7 +184,7 @@ export default function SalesSummaryCard({ orders = [] }) {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-2xl border border-black/10 p-3.5">
-              <p className="text-xs text-[#6B7280]">Omzet</p>
+              <p className="text-xs text-[#6B7280]">Total Pendapatan</p>
               <p className="text-base font-semibold text-black mt-1">
                 {formatRupiah(stats.revenue)}
               </p>
@@ -271,7 +270,7 @@ export default function SalesSummaryCard({ orders = [] }) {
               {byChannel.length > 0 && (
                 <div className="rounded-2xl border border-black/10 p-3.5">
                   <p className="text-xs font-medium text-black mb-2">
-                    Per Kanal
+                    Sumber Pesanan
                   </p>
                   <div className="space-y-1.5 text-xs text-[#374151]">
                     {byChannel.map(([ch, val]) => (

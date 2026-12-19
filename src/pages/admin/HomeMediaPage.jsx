@@ -19,6 +19,7 @@ import {
     resetHomeMedia,
     saveHomeMedia,
 } from '../../utils/homeMediaStorage';
+import BestSellerManagerCard from '../../components/admin/BestSellerManagerCard';
 
 const INTERVAL_OPTIONS = [
     { label: '3 detik', value: 3000 },
@@ -261,6 +262,8 @@ export default function HomeMediaPage() {
                     <span>{statusMsg.text}</span>
                 </div>
             )}
+
+            <BestSellerManagerCard />
 
             <section className="bg-white rounded-[20px] p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E1E1D9] pb-3.5">

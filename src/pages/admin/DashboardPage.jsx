@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ChevronDown,
     Plus,
@@ -15,12 +15,8 @@ import {
 import { useOrders } from '../../context/OrderContext';
 import { getErrorMessage } from '../../utils/api';
 import { formatRupiah } from '../../utils/helpers';
-import {
-    buildSalesRows,
-    buildCatalogVariants,
-    computeBatchAnalytics,
-    buildSalesCsv,
-} from '../../utils/batchAnalytics';
+import { fetchBatchDashboardApi } from '../../utils/orderApi';
+import { buildSalesCsv } from '../../utils/batchAnalytics';
 import {
     SizeDistributionChart,
     UnpickedRatioChart,
@@ -30,15 +26,53 @@ import {
     BatchPcsLineChart,
 } from '../../components/admin/BatchAnalyticsCharts';
 import SalesSummaryCard from '../../components/admin/SalesSummaryCard';
+import BestSellerManagerCard from '../../components/admin/BestSellerManagerCard';
 import ModalCatatPesanan from '../../components/admin/ModalCatatPesanan';
 import ModalInputOngkir from '../../components/admin/ModalInputOngkir';
 
 const AUTO_REFRESH_MS = 15000;
 
+const EMPTY_ANALYTICS = {
+    periodMode: 'batch',
+    effectiveBatch: 'Semua Batch',
+    effectiveMonth: 'Semua Bulan',
+    effectiveMonthLabel: 'Semua Bulan',
+    batchesSorted: [],
+    monthsSorted: [],
+    availableSizes: [],
+    availableColors: [],
+    totalSalesRows: 0,
+    filteredRows: [],
+    kpis: {
+        totalRevenue: 0,
+        totalPcs: 0,
+        uniqueCustomers: 0,
+        avgPrice: 0,
+        prevBatchName: null,
+        prevPeriodName: null,
+        revDelta: null,
+        pcsDelta: null,
+    },
+    sizeDistribution: [],
+    top1Size: null,
+    top2Size: null,
+    sizeGapPct: null,
+    pickupSummary: [],
+    colorDistribution: [],
+    topValidColor: null,
+    combinations: [],
+    minComboQty: null,
+    hasEnoughComboVariation: false,
+    lowestCombos: [],
+    heatmap: { sizes: [], colors: [], maxVal: 0, matrix: {}, getValue: () => 0 },
+    batchSummary: [],
+    monthlySummary: [],
+    meta: null,
+};
+
 export default function DashboardPage() {
     const {
         orders,
-        allProducts,
         products,
         ordersLoading,
         ordersError,
@@ -49,7 +83,9 @@ export default function DashboardPage() {
         updateOrder,
     } = useOrders();
 
+    const [periodMode, setPeriodMode] = useState('batch'); // 'batch' | 'month'
     const [selectedBatch, setSelectedBatch] = useState('Semua Batch');
+    const [selectedMonth, setSelectedMonth] = useState('Semua Bulan');
     const [selectedSizes, setSelectedSizes] = useState(null);
     const [selectedColors, setSelectedColors] = useState(null);
     const [activeTab, setActiveTab] = useState('summary');
@@ -57,12 +93,70 @@ export default function DashboardPage() {
     const [selectedOrderForOngkir, setSelectedOrderForOngkir] = useState(null);
     const [syncing, setSyncing] = useState(false);
 
+    const [analytics, setAnalytics] = useState(EMPTY_ANALYTICS);
+    const [dashboardLoaded, setDashboardLoaded] = useState(false);
+    const [dashboardLoading, setDashboardLoading] = useState(true);
+    const [dashboardError, setDashboardError] = useState('');
+    const [dashboardSyncedAt, setDashboardSyncedAt] = useState(null);
+    const requestSeqRef = useRef(0);
+
+    const loadDashboardAnalytics = useCallback(
+        async ({ silent = false, signal } = {}) => {
+            const seq = ++requestSeqRef.current;
+            if (!silent) setDashboardLoading(true);
+            try {
+                const data = await fetchBatchDashboardApi(
+                    {
+                        periodMode,
+                        batch: selectedBatch,
+                        month: selectedMonth,
+                        sizes: selectedSizes,
+                        colors: selectedColors,
+                    },
+                    { signal }
+                );
+                if (seq !== requestSeqRef.current) return;
+                setAnalytics(data);
+                setDashboardError('');
+                setDashboardLoaded(true);
+                setDashboardSyncedAt(new Date());
+            } catch (err) {
+                if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
+                if (seq !== requestSeqRef.current) return;
+                setDashboardError(getErrorMessage(err));
+            } finally {
+                if (seq === requestSeqRef.current && !silent) {
+                    setDashboardLoading(false);
+                }
+            }
+        },
+        [periodMode, selectedBatch, selectedMonth, selectedSizes, selectedColors]
+    );
+
+    const loadDashboardRef = useRef(loadDashboardAnalytics);
+    useEffect(() => {
+        loadDashboardRef.current = loadDashboardAnalytics;
+    }, [loadDashboardAnalytics]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const timerId = setTimeout(() => {
+            loadDashboardAnalytics({ silent: dashboardLoaded, signal: controller.signal });
+        }, 0);
+        return () => {
+            clearTimeout(timerId);
+            controller.abort();
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loadDashboardAnalytics]);
+
     useEffect(() => {
         refreshOrders();
         refreshProducts();
 
         const intervalId = setInterval(() => {
             refreshOrders({ silent: true });
+            loadDashboardRef.current({ silent: true });
         }, AUTO_REFRESH_MS);
 
         return () => clearInterval(intervalId);
@@ -72,38 +166,25 @@ export default function DashboardPage() {
         if (syncing) return;
         setSyncing(true);
         try {
-            await Promise.all([refreshOrders({ silent: true }), refreshProducts()]);
+            await Promise.all([
+                refreshOrders({ silent: true }),
+                refreshProducts(),
+                loadDashboardAnalytics({ silent: true }),
+            ]);
         } finally {
             setSyncing(false);
         }
     };
 
-    const allSalesRows = useMemo(
-        () => buildSalesRows(orders, allProducts),
-        [orders, allProducts]
-    );
-
-    const catalogVariants = useMemo(
-        () => buildCatalogVariants(allProducts),
-        [allProducts]
-    );
-
-    const analytics = useMemo(
-        () =>
-            computeBatchAnalytics(allSalesRows, {
-                selectedBatch,
-                selectedSizes,
-                selectedColors,
-                catalogVariants,
-            }),
-        [allSalesRows, selectedBatch, selectedSizes, selectedColors, catalogVariants]
-    );
-
     const {
         effectiveBatch,
+        effectiveMonth,
+        effectiveMonthLabel,
         batchesSorted,
+        monthsSorted,
         availableSizes,
         availableColors,
+        totalSalesRows,
         filteredRows,
         kpis,
         sizeDistribution,
@@ -119,7 +200,14 @@ export default function DashboardPage() {
         lowestCombos,
         heatmap,
         batchSummary,
+        monthlySummary,
     } = analytics;
+
+    const isMonthMode = periodMode === 'month';
+    const activePeriodLabel = isMonthMode ? effectiveMonthLabel : effectiveBatch;
+    const periodUnitLabel = isMonthMode ? 'Bulan' : 'Batch';
+    const activeTrendSummary = isMonthMode ? monthlySummary : batchSummary;
+    const prevPeriodName = kpis.prevPeriodName ?? kpis.prevBatchName;
 
     const activeSizes = selectedSizes ?? availableSizes;
     const activeColors = selectedColors ?? availableColors;
@@ -139,12 +227,13 @@ export default function DashboardPage() {
     };
 
     const hasCustomFilter =
-        effectiveBatch !== 'Semua Batch' ||
+        (isMonthMode ? effectiveMonth !== 'Semua Bulan' : effectiveBatch !== 'Semua Batch') ||
         selectedSizes !== null ||
         selectedColors !== null;
 
     const resetFilters = () => {
         setSelectedBatch('Semua Batch');
+        setSelectedMonth('Semua Bulan');
         setSelectedSizes(null);
         setSelectedColors(null);
     };
@@ -180,7 +269,7 @@ export default function DashboardPage() {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `trustnsons_${effectiveBatch.toLowerCase().replace(/\s+/g, '_')}.csv`;
+        link.download = `trustnsons_${activePeriodLabel.toLowerCase().replace(/\s+/g, '_')}.csv`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -190,6 +279,7 @@ export default function DashboardPage() {
     const handleConfirmPayment = async (orderId) => {
         try {
             await confirmOrderPayment(orderId);
+            await loadDashboardAnalytics({ silent: true });
         } catch (err) {
             alert(getErrorMessage(err));
         }
@@ -200,6 +290,7 @@ export default function DashboardPage() {
         if (resi && resi.trim()) {
             try {
                 await updateOrder(orderId, { trackingNumber: resi.trim(), status: 'Dikirim' });
+                await loadDashboardAnalytics({ silent: true });
             } catch (err) {
                 alert(getErrorMessage(err));
             }
@@ -209,6 +300,7 @@ export default function DashboardPage() {
     const handleMarkCompleted = async (orderId) => {
         try {
             await updateOrder(orderId, { status: 'Selesai' });
+            await loadDashboardAnalytics({ silent: true });
         } catch (err) {
             alert(getErrorMessage(err));
         }
@@ -220,8 +312,9 @@ export default function DashboardPage() {
         return `${prefix}${formatRupiah(Math.abs(delta))}`;
     };
 
-    const lastSyncedText = lastSyncedAt
-        ? lastSyncedAt.toLocaleTimeString('id-ID', {
+    const effectiveSyncedAt = dashboardSyncedAt || lastSyncedAt;
+    const lastSyncedText = effectiveSyncedAt
+        ? effectiveSyncedAt.toLocaleTimeString('id-ID', {
               hour: '2-digit',
               minute: '2-digit',
               second: '2-digit',
@@ -234,43 +327,85 @@ export default function DashboardPage() {
                 <div className="font-poppins">
                     <div className="flex flex-wrap items-center gap-2.5">
                         <h1 className="text-2xl sm:text-[32px] font-medium text-black leading-tight">
-                            Dasbor Penjualan per Batch
+                            Ringkasan Penjualan
                         </h1>
                         <span className="inline-flex items-center gap-1.5 bg-white text-[#141937] text-[10.5px] font-medium px-3 py-1 rounded-full shadow-2xs">
                             <span className="w-2 h-2 rounded-full bg-[#578A56] animate-pulse" />
                             <span>
-                                Otomatis terisi
+                                Data terbaru
                                 {lastSyncedText ? ` • ${lastSyncedText}` : ''}
                             </span>
                         </span>
                     </div>
                     <p className="text-xs sm:text-sm text-black font-light mt-1">
-                        Periode Aktif:{' '}
-                        <strong className="font-semibold text-[#141937]">{effectiveBatch}</strong>{' '}
-                        | Total Batch Terdata:{' '}
+                        Menampilkan:{' '}
                         <strong className="font-semibold text-[#141937]">
-                            {batchesSorted.length} Batch
+                            {activePeriodLabel}
                         </strong>{' '}
-                        | Pesanan Masuk:{' '}
-                        <strong className="font-semibold text-[#141937]">{orders.length}</strong>
+                        •{' '}
+                        <strong className="font-semibold text-[#141937]">
+                            {isMonthMode
+                                ? `${monthsSorted.length} Bulan`
+                                : `${batchesSorted.length} Batch`}
+                        </strong>{' '}
+                        •{' '}
+                        <strong className="font-semibold text-[#141937]">
+                            {orders.length} Pesanan Masuk
+                        </strong>
                     </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="inline-flex rounded-[9px] bg-white p-1 shadow-2xs">
+                        {[
+                            { key: 'batch', label: 'Per Batch' },
+                            { key: 'month', label: 'Per Bulan' },
+                        ].map((opt) => (
+                            <button
+                                key={opt.key}
+                                type="button"
+                                onClick={() => setPeriodMode(opt.key)}
+                                className={`font-poppins h-[31px] px-3 rounded-[7px] text-[12px] font-medium transition-colors cursor-pointer ${
+                                    periodMode === opt.key
+                                        ? 'bg-[#141937] text-white'
+                                        : 'text-[#141937] hover:bg-[#E1E1D9]/60'
+                                }`}
+                            >
+                                {opt.label}
+                            </button>
+                        ))}
+                    </div>
+
                     <div className="relative">
-                        <select
-                            aria-label="Pilih Periode Batch"
-                            value={effectiveBatch}
-                            onChange={(e) => setSelectedBatch(e.target.value)}
-                            className="font-poppins h-[39px] rounded-[9px] bg-white px-3.5 pr-9 text-[13px] font-medium text-[#141937] appearance-none shadow-2xs cursor-pointer focus:outline-none"
-                        >
-                            <option value="Semua Batch">Semua Batch</option>
-                            {batchesSorted.map((b) => (
-                                <option key={b} value={b}>
-                                    {b}
-                                </option>
-                            ))}
-                        </select>
+                        {isMonthMode ? (
+                            <select
+                                aria-label="Pilih Bulan"
+                                value={effectiveMonth}
+                                onChange={(e) => setSelectedMonth(e.target.value)}
+                                className="font-poppins h-[39px] rounded-[9px] bg-white px-3.5 pr-9 text-[13px] font-medium text-[#141937] appearance-none shadow-2xs cursor-pointer focus:outline-none"
+                            >
+                                <option value="Semua Bulan">Semua Bulan</option>
+                                {monthsSorted.map((m) => (
+                                    <option key={m.key} value={m.key}>
+                                        {m.label}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <select
+                                aria-label="Pilih Batch"
+                                value={effectiveBatch}
+                                onChange={(e) => setSelectedBatch(e.target.value)}
+                                className="font-poppins h-[39px] rounded-[9px] bg-white px-3.5 pr-9 text-[13px] font-medium text-[#141937] appearance-none shadow-2xs cursor-pointer focus:outline-none"
+                            >
+                                <option value="Semua Batch">Semua Batch</option>
+                                {batchesSorted.map((b) => (
+                                    <option key={b} value={b}>
+                                        {b}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                         <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1F1F1F]" />
                     </div>
 
@@ -282,7 +417,7 @@ export default function DashboardPage() {
                         className="font-poppins h-[39px] rounded-[9px] bg-white text-[#141937] px-3 text-[13px] font-medium inline-flex items-center gap-1.5 shadow-2xs hover:bg-[#141937] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                        <span className="hidden sm:inline">Sinkronkan</span>
+                        <span className="hidden sm:inline">Perbarui</span>
                     </button>
 
                     <button
@@ -296,9 +431,13 @@ export default function DashboardPage() {
                 </div>
             </div>
 
-            {ordersError && (
+            {(ordersError || dashboardError) && (
                 <div className="rounded-[14px] bg-red-50 border border-red-200 px-4 py-3 text-xs font-poppins text-red-700 flex items-center justify-between gap-3">
-                    <span>Gagal memuat pesanan dari server: {ordersError}</span>
+                    <span>
+                        {dashboardError
+                            ? `Gagal memuat ringkasan penjualan: ${dashboardError}`
+                            : `Gagal memuat data pesanan: ${ordersError}`}
+                    </span>
                     <button
                         type="button"
                         onClick={handleManualRefresh}
@@ -309,7 +448,7 @@ export default function DashboardPage() {
                 </div>
             )}
 
-            {allSalesRows.length > 0 && (
+            {totalSalesRows > 0 && (
                 <div className="bg-white rounded-[18px] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                         <div className="flex items-center gap-1.5 text-xs font-poppins font-medium text-[#141937]">
@@ -376,19 +515,37 @@ export default function DashboardPage() {
                 </div>
             )}
 
-            {ordersLoading && orders.length === 0 ? (
+            {(dashboardLoading && !dashboardLoaded) || (ordersLoading && orders.length === 0 && !dashboardLoaded) ? (
                 <div className="bg-white rounded-[18px] p-12 text-center font-poppins text-sm text-[#8C8E8D]">
-                    Memuat data penjualan per batch dari server...
+                    Memuat data ringkasan penjualan...
                 </div>
-            ) : allSalesRows.length === 0 ? (
+            ) : dashboardError && !dashboardLoaded ? (
+                <div className="bg-white rounded-[18px] p-10 text-center space-y-3">
+                    <AlertTriangle className="w-9 h-9 mx-auto text-[#A60F0F]" strokeWidth={1.5} />
+                    <h2 className="font-poppins text-base font-semibold text-[#141937]">
+                        Data Penjualan Belum Bisa Dimuat
+                    </h2>
+                    <p className="font-poppins text-xs sm:text-sm text-[#8C8E8D] max-w-lg mx-auto">
+                        {dashboardError}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={handleManualRefresh}
+                        className="mt-2 font-poppins h-[38px] rounded-full bg-[#141937] text-white px-5 text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Muat Ulang</span>
+                    </button>
+                </div>
+            ) : totalSalesRows === 0 ? (
                 <div className="bg-white rounded-[18px] p-10 text-center space-y-3">
                     <Package className="w-10 h-10 mx-auto text-[#718495]" strokeWidth={1.5} />
                     <h2 className="font-poppins text-lg font-semibold text-[#141937]">
-                        Belum ada data pemesanan
+                        Belum ada pesanan masuk
                     </h2>
                     <p className="font-poppins text-xs sm:text-sm text-[#8C8E8D] max-w-lg mx-auto">
-                        Dasbor penjualan per batch ini akan otomatis terisi begitu ada pemesanan baru
-                        dari pelanggan melalui halaman checkout, atau saat admin mencatat pesanan manual.
+                        Halaman ini akan otomatis terisi saat pelanggan berbelanja di toko atau
+                        saat Anda mencatat pesanan baru.
                     </p>
                     <button
                         type="button"
@@ -437,12 +594,12 @@ export default function DashboardPage() {
                                             <TrendingDown className="w-3 h-3" />
                                         )}
                                         <span>
-                                            {formatSignedRupiah(kpis.revDelta)} vs {kpis.prevBatchName}
+                                            {formatSignedRupiah(kpis.revDelta)} vs {prevPeriodName}
                                         </span>
                                     </span>
                                 ) : (
                                     <span className="font-poppins bg-[#E1E1D9] text-[#141937] text-[9.5px] px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                                        {effectiveBatch}
+                                        {activePeriodLabel}
                                     </span>
                                 )}
                             </div>
@@ -465,7 +622,7 @@ export default function DashboardPage() {
                                     >
                                         <span>
                                             {kpis.pcsDelta >= 0 ? `+${kpis.pcsDelta}` : kpis.pcsDelta}{' '}
-                                            pcs vs {kpis.prevBatchName}
+                                            pcs vs {prevPeriodName}
                                         </span>
                                     </span>
                                 ) : (
@@ -478,7 +635,7 @@ export default function DashboardPage() {
 
                         <div className="bg-white rounded-[18px] p-4 space-y-2.5 min-w-0">
                             <p className="font-poppins text-xs font-medium text-black">
-                                Pembeli Unik
+                                Jumlah Pembeli
                             </p>
                             <hr className="border-black" />
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -487,15 +644,15 @@ export default function DashboardPage() {
                                 </span>
                                 <span className="font-poppins bg-[#392D2D] text-white text-[9.5px] px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                                     {pendingOrdersCount > 0
-                                        ? `${pendingOrdersCount} perlu konfirmasi`
-                                        : 'Semua terkonfirmasi'}
+                                        ? `${pendingOrdersCount} menunggu konfirmasi`
+                                        : 'Semua sudah dikonfirmasi'}
                                 </span>
                             </div>
                         </div>
 
                         <div className="bg-white rounded-[18px] p-4 space-y-2.5 min-w-0">
                             <p className="font-poppins text-xs font-medium text-black">
-                                Rata-rata Harga / Pcs
+                                Rata-rata Harga per Pcs
                             </p>
                             <hr className="border-black" />
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -519,19 +676,19 @@ export default function DashboardPage() {
 
                     <section className="space-y-4">
                         <h2 className="font-poppins text-base sm:text-lg font-semibold text-[#141937]">
-                            1. Pola Pemesanan &amp; Pengambilan per Ukuran
+                            Penjualan &amp; Status Pesanan per Ukuran
                         </h2>
 
                         {top1Size && (
                             <div className="rounded-[14px] bg-[#EEF5EE] border border-[#578A56]/35 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-[13px] text-[#1E3A1E] font-poppins">
                                 <CheckCircle2 className="w-4 h-4 text-[#578A56] shrink-0 mt-0.5" />
                                 <p>
-                                    <strong>[BQ 1.1] Ukuran Terlaris:</strong>{' '}
-                                    <strong>{top1Size.size}</strong> ({top1Size.quantity} pcs /{' '}
-                                    <strong>{top1Size.pct}%</strong>)
+                                    <strong>Ukuran paling laris:</strong>{' '}
+                                    <strong>{top1Size.size}</strong> ({top1Size.quantity} pcs atau{' '}
+                                    <strong>{top1Size.pct}%</strong> dari total terjual)
                                     {top2Size ? (
                                         <>
-                                            , unggul <strong>{sizeGapPct} poin persen</strong> dari
+                                            , lebih tinggi <strong>{sizeGapPct}%</strong> dibanding
                                             urutan kedua yaitu <strong>{top2Size.size}</strong> (
                                             {top2Size.quantity} pcs / {top2Size.pct}%).
                                         </>
@@ -545,18 +702,18 @@ export default function DashboardPage() {
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                             <SizeDistributionChart
                                 data={sizeDistribution}
-                                selectedBatch={effectiveBatch}
+                                selectedBatch={activePeriodLabel}
                             />
                             <UnpickedRatioChart
                                 data={pickupSummary}
-                                selectedBatch={effectiveBatch}
+                                selectedBatch={activePeriodLabel}
                             />
                         </div>
                     </section>
 
                     <section className="space-y-4">
                         <h2 className="font-poppins text-base sm:text-lg font-semibold text-[#141937]">
-                            2. Preferensi Warna &amp; Kombinasi Ukuran–Warna
+                            Warna &amp; Varian Produk
                         </h2>
 
                         <div className="space-y-2.5">
@@ -564,32 +721,29 @@ export default function DashboardPage() {
                                 <div className="rounded-[14px] bg-[#EEF5EE] border border-[#578A56]/35 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-[13px] text-[#1E3A1E] font-poppins">
                                     <CheckCircle2 className="w-4 h-4 text-[#578A56] shrink-0 mt-0.5" />
                                     <p>
-                                        <strong>[BQ 2.1] Warna Paling Diminati:</strong>{' '}
-                                        <strong>{topValidColor.color}</strong> dengan kontribusi{' '}
+                                        <strong>Warna paling diminati:</strong>{' '}
+                                        <strong>{topValidColor.color}</strong> sebesar{' '}
                                         <strong>{topValidColor.pct}%</strong> (
-                                        {topValidColor.quantity} pcs dari total {kpis.totalPcs} pcs
-                                        pada periode ini).
+                                        {topValidColor.quantity} dari {kpis.totalPcs} pcs terjual).
                                     </p>
                                 </div>
                             ) : (
                                 <div className="rounded-[14px] bg-[#EEF3F8] border border-[#718495]/35 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-[13px] text-[#141937] font-poppins">
                                     <Info className="w-4 h-4 text-[#718495] shrink-0 mt-0.5" />
                                     <p>
-                                        <strong>[BQ 2.1]</strong> Data warna pada periode ini
-                                        seluruhnya berlabel <code>Unknown</code>. Lengkapi kolom
-                                        warna pada halaman Produk &amp; Stok agar analisis warna
-                                        lebih detail.
+                                        Warna produk pada periode ini belum diisi. Lengkapi warna di
+                                        halaman <strong>Produk &amp; Stok</strong> agar laporan warna
+                                        lebih akurat.
                                     </p>
                                 </div>
                             )}
 
-                            {hasEnoughComboVariation && lowestCombos.length > 0 ? (
+                            {hasEnoughComboVariation && lowestCombos.length > 0 && (
                                 <div className="rounded-[14px] bg-[#FDF7E7] border border-[#A99F44]/45 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-[13px] text-[#4E4612] font-poppins">
                                     <AlertTriangle className="w-4 h-4 text-[#A99F44] shrink-0 mt-0.5" />
                                     <p>
                                         <strong>
-                                            [BQ 2.2] Kombinasi Penjualan Terendah ({minComboQty}{' '}
-                                            pcs):
+                                            Varian paling sedikit terjual ({minComboQty} pcs):
                                         </strong>{' '}
                                         {lowestCombos.map((c, idx) => (
                                             <span key={`${c.size}-${c.color}`}>
@@ -599,16 +753,8 @@ export default function DashboardPage() {
                                                 {idx < lowestCombos.length - 1 ? ', ' : ''}
                                             </span>
                                         ))}
-                                        . Pertimbangkan untuk membatasi stok awal variasi ini pada
-                                        batch berikutnya.
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="rounded-[14px] bg-[#EEF3F8] border border-[#718495]/35 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-[13px] text-[#141937] font-poppins">
-                                    <Info className="w-4 h-4 text-[#718495] shrink-0 mt-0.5" />
-                                    <p>
-                                        <strong>[BQ 2.2]</strong> Belum cukup variasi kombinasi
-                                        warna untuk menentukan penjualan terendah.
+                                        . Sebaiknya kurangi jumlah stok awal varian ini pada produksi
+                                        berikutnya.
                                     </p>
                                 </div>
                             )}
@@ -618,34 +764,49 @@ export default function DashboardPage() {
                             <ColorDonutChart
                                 data={colorDistribution}
                                 totalPcs={kpis.totalPcs}
-                                selectedBatch={effectiveBatch}
+                                selectedBatch={activePeriodLabel}
                             />
                             <SizeColorHeatmap
                                 heatmap={heatmap}
-                                selectedBatch={effectiveBatch}
+                                selectedBatch={activePeriodLabel}
                             />
                         </div>
                     </section>
 
                     <section className="space-y-4">
                         <h2 className="font-poppins text-base sm:text-lg font-semibold text-[#141937]">
-                            3. Ringkasan Tren Antar Batch (Batch-over-Batch)
+                            Perkembangan Penjualan per {periodUnitLabel}
                         </h2>
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                            <BatchRevenueBarChart data={batchSummary} />
-                            <BatchPcsLineChart data={batchSummary} />
+                            <BatchRevenueBarChart
+                                data={activeTrendSummary}
+                                periodLabel={periodUnitLabel}
+                            />
+                            <BatchPcsLineChart
+                                data={activeTrendSummary}
+                                periodLabel={periodUnitLabel}
+                            />
                         </div>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h2 className="font-poppins text-base sm:text-lg font-semibold text-[#141937]">
+                            Rincian Data Penjualan
+                        </h2>
 
                         <div className="bg-white rounded-[18px] p-5 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D3D1CE]">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {[
-                                        { key: 'summary', label: 'Ringkasan per Batch' },
-                                        { key: 'combos', label: 'Urutan Kombinasi Terendah' },
+                                        {
+                                            key: 'summary',
+                                            label: `Ringkasan per ${periodUnitLabel}`,
+                                        },
+                                        { key: 'combos', label: 'Varian Kurang Laris' },
                                         {
                                             key: 'transactions',
-                                            label: `Data Transaksi (${filteredRows.length})`,
+                                            label: `Daftar Transaksi (${filteredRows.length})`,
                                         },
                                     ].map((tab) => (
                                         <button
@@ -669,7 +830,7 @@ export default function DashboardPage() {
                                     className="font-poppins h-[34px] rounded-[9px] bg-[#141937] text-white px-3.5 text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity self-start sm:self-auto cursor-pointer"
                                 >
                                     <Download className="w-3.5 h-3.5" />
-                                    <span>Unduh CSV</span>
+                                    <span>Unduh Data (CSV)</span>
                                 </button>
                             </div>
 
@@ -678,7 +839,9 @@ export default function DashboardPage() {
                                     <table className="w-full text-left font-poppins text-xs">
                                         <thead>
                                             <tr className="border-b border-[#D3D1CE] text-[#8C8E8D]">
-                                                <th className="py-2.5 pr-4 font-medium">Batch</th>
+                                                <th className="py-2.5 pr-4 font-medium">
+                                                    {periodUnitLabel}
+                                                </th>
                                                 <th className="py-2.5 px-4 font-medium text-right">
                                                     Total Terjual
                                                 </th>
@@ -691,22 +854,22 @@ export default function DashboardPage() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {batchSummary.map((b) => (
+                                            {activeTrendSummary.map((item) => (
                                                 <tr
-                                                    key={b.batch}
+                                                    key={item.monthKey || item.label}
                                                     className="border-b border-[#E1E1D9]/60 last:border-none"
                                                 >
                                                     <td className="py-2.5 pr-4 font-medium text-[#141937]">
-                                                        {b.batch}
+                                                        {item.label}
                                                     </td>
                                                     <td className="py-2.5 px-4 text-right">
-                                                        {b.totalPcs} pcs
+                                                        {item.totalPcs} pcs
                                                     </td>
                                                     <td className="py-2.5 px-4 text-right font-medium">
-                                                        {formatRupiah(b.totalRevenue)}
+                                                        {formatRupiah(item.totalRevenue)}
                                                     </td>
                                                     <td className="py-2.5 pl-4 text-right">
-                                                        {b.topSize}
+                                                        {item.topSize}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -721,7 +884,7 @@ export default function DashboardPage() {
                                         <thead>
                                             <tr className="border-b border-[#D3D1CE] text-[#8C8E8D]">
                                                 <th className="py-2.5 pr-4 font-medium">
-                                                    Kombinasi Ukuran – Warna
+                                                    Ukuran &amp; Warna
                                                 </th>
                                                 <th className="py-2.5 px-4 font-medium text-right">
                                                     Terjual
@@ -758,15 +921,15 @@ export default function DashboardPage() {
                                     <table className="w-full text-left font-poppins text-xs">
                                         <thead>
                                             <tr className="border-b border-[#D3D1CE] text-[#8C8E8D]">
-                                                <th className="py-2.5 pr-3 font-medium">ID</th>
+                                                <th className="py-2.5 pr-3 font-medium">Kode Pesanan</th>
                                                 <th className="py-2.5 px-3 font-medium">Batch</th>
                                                 <th className="py-2.5 px-3 font-medium">Produk</th>
-                                                <th className="py-2.5 px-3 font-medium">Varian</th>
+                                                <th className="py-2.5 px-3 font-medium">Ukuran &amp; Warna</th>
                                                 <th className="py-2.5 px-3 font-medium text-right">
-                                                    Qty
+                                                    Jumlah
                                                 </th>
                                                 <th className="py-2.5 px-3 font-medium text-right">
-                                                    Subtotal
+                                                    Total
                                                 </th>
                                                 <th className="py-2.5 pl-3 font-medium text-right">
                                                     Status
@@ -793,10 +956,10 @@ export default function DashboardPage() {
                                                         {row.quantity ?? row.qty ?? 0}
                                                     </td>
                                                     <td className="py-2.5 px-3 text-right font-medium">
-                                                        {formatRupiah(row.subtotal ?? row.revenue ?? 0)}
+                                                        {formatRupiah(row.totalPrice ?? row.subtotal ?? row.revenue ?? 0)}
                                                     </td>
                                                     <td className="py-2.5 pl-3 text-right">
-                                                        {row.status || row.rawStatus || '-'}
+                                                        {row.pickupStatus || row.orderStatus || '-'}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -806,12 +969,21 @@ export default function DashboardPage() {
                             )}
                         </div>
                     </section>
+                    <section className="space-y-4">
+                        <h2 className="font-poppins text-base sm:text-lg font-semibold text-[#141937]">
+                            Pengaturan Etalase Halaman Depan
+                        </h2>
+                        <BestSellerManagerCard />
+                    </section>
                 </>
             )}
 
             <ModalCatatPesanan
                 isOpen={showCatatModal}
-                onClose={() => setShowCatatModal(false)}
+                onClose={() => {
+                    setShowCatatModal(false);
+                    loadDashboardAnalytics({ silent: true });
+                }}
                 onConfirmPayment={handleConfirmPayment}
                 onInputResi={handleInputResi}
                 onMarkCompleted={handleMarkCompleted}
@@ -820,7 +992,10 @@ export default function DashboardPage() {
 
             <ModalInputOngkir
                 order={selectedOrderForOngkir}
-                onClose={() => setSelectedOrderForOngkir(null)}
+                onClose={() => {
+                    setSelectedOrderForOngkir(null);
+                    loadDashboardAnalytics({ silent: true });
+                }}
             />
         </div>
     );
