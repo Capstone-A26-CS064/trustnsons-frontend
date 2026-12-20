@@ -26,7 +26,6 @@ import {
     BatchPcsLineChart,
 } from '../../components/admin/BatchAnalyticsCharts';
 import SalesSummaryCard from '../../components/admin/SalesSummaryCard';
-import BestSellerManagerCard from '../../components/admin/BestSellerManagerCard';
 import ModalCatatPesanan from '../../components/admin/ModalCatatPesanan';
 import ModalInputOngkir from '../../components/admin/ModalInputOngkir';
 
@@ -968,12 +967,6 @@ export default function DashboardPage() {
                                 </div>
                             )}
                         </div>
-                    </section>
-                    <section className="space-y-4">
-                        <h2 className="font-poppins text-base sm:text-lg font-semibold text-[#141937]">
-                            Pengaturan Etalase Halaman Depan
-                        </h2>
-                        <BestSellerManagerCard />
                     </section>
                 </>
             )}

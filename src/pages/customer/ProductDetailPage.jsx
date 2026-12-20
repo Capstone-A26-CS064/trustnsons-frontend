@@ -156,7 +156,7 @@ export default function ProductDetailPage() {
     };
 
     return (
-        <div className="bg-white min-h-screen pt-[125px] sm:pt-[148px] pb-20 px-6">
+        <div className="bg-white min-h-screen pt-[112px] sm:pt-[148px] pb-20 px-4 sm:px-6 overflow-x-clip">
             <div className="max-w-[1212px] mx-auto">
                 <nav aria-label="Breadcrumb" className="mb-8 px-1">
                     <div className="inline-flex items-center gap-1.5 text-[15px] text-[#B3B3B3]">
@@ -194,7 +194,7 @@ export default function ProductDetailPage() {
                                         ? 'none'
                                         : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)',
                                 }}
-                                className="relative w-[290px] h-[290px] sm:w-[410px] sm:h-[410px]"
+                                className="relative w-full max-w-[260px] aspect-square sm:max-w-[410px]"
                             >
                                 <div
                                     style={{
@@ -362,7 +362,7 @@ export default function ProductDetailPage() {
                         <div className="mt-7 flex items-center justify-between gap-4">
                             <span className="text-[16px] font-bold text-[#1E1E1E]">Jumlah</span>
 
-                            <div className="w-[197px] h-[53px] rounded-full border border-[#D3D1CE] px-[5px] flex items-center justify-between">
+                            <div className="w-[168px] sm:w-[197px] h-[53px] rounded-full border border-[#D3D1CE] px-[5px] flex items-center justify-between shrink-0">
                                 <button
                                     type="button"
                                     disabled={!selectedSize || qty <= 1}

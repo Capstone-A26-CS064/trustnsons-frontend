@@ -23,7 +23,7 @@ export default function CustomerLayout() {
     };
 
     const navLinkClass = ({ isActive }) =>
-        `relative h-[53px] flex items-center text-[12px] tracking-normal transition-colors ${isActive
+        `relative h-[53px] flex items-center whitespace-nowrap text-[11px] sm:text-[12px] tracking-normal transition-colors ${isActive
             ? 'font-bold text-[#111111]'
             : 'font-normal text-[#111111] hover:opacity-65'
         }`;
@@ -33,22 +33,22 @@ export default function CustomerLayout() {
         : 'Masuk / Daftar';
 
     return (
-        <div className="min-h-screen flex flex-col bg-white">
-            <header className="fixed top-6 sm:top-10 left-0 right-0 z-50 px-4 flex justify-center pointer-events-none">
+        <div className="min-h-screen flex flex-col bg-white overflow-x-clip">
+            <header className="fixed top-4 sm:top-10 left-0 right-0 z-50 px-3 sm:px-4 flex justify-center pointer-events-none">
                 <nav
                     aria-label="Main navigation"
-                    className="pointer-events-auto w-full max-w-[648px] h-[53px] bg-white rounded-[30px] shadow-[0_10px_100px_#D3D1CE] px-5 sm:px-7 flex items-center justify-between"
+                    className="pointer-events-auto w-full max-w-[648px] h-[53px] bg-white rounded-[30px] shadow-[0_10px_100px_#D3D1CE] px-3.5 sm:px-7 gap-2 flex items-center justify-between"
                 >
                     <Link
                         to="/"
                         onClick={() => handleNavClick('/')}
-                        className="w-[41px] h-[41px] flex items-center justify-center shrink-0 select-none"
+                        className="w-[34px] sm:w-[41px] h-[41px] flex items-center justify-center shrink-0 select-none"
                         aria-label="Trust & Sons Beranda"
                     >
-                        <BrandLogo variant="dark" className="h-[34px] w-auto" />
+                        <BrandLogo variant="dark" className="h-[28px] sm:h-[34px] w-auto" />
                     </Link>
 
-                    <div className="flex items-center gap-5 sm:gap-[25.5px]">
+                    <div className="flex items-center gap-3 sm:gap-[25.5px] min-w-0">
                         <NavLink to="/" end onClick={() => handleNavClick('/')} className={navLinkClass}>
                             {({ isActive }) => (
                                 <>
@@ -85,7 +85,7 @@ export default function CustomerLayout() {
                         )}
                     </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                         <Link
                             to="/keranjang"
                             onClick={() => handleNavClick('/keranjang')}

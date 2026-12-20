@@ -221,7 +221,7 @@ export default function ProductCard({ product }) {
                         </p>
                     </Link>
 
-                    <div className="flex items-center gap-[5px]">
+                    <div className="flex flex-wrap items-center gap-[5px]">
                         {sizes.map((size) => {
                             const inStock = (variants[size] ?? 0) > 0;
                             const isSelected = selectedSize === size && inStock;

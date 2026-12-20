@@ -48,16 +48,16 @@ export default function CatalogPage() {
     }, [activeProducts, appliedSearch, searchInput, category, sortBy]);
 
     return (
-        <div className="bg-white min-h-screen pt-[125px] sm:pt-[150px] pb-20 px-6">
+        <div className="bg-white min-h-screen pt-[112px] sm:pt-[150px] pb-20 px-4 sm:px-6 overflow-x-clip">
             <div className="max-w-[1212px] mx-auto">
                 <h1 className="text-3xl sm:text-[39px] font-bold text-black leading-[1.35]">
                     Katalog Produk
                 </h1>
 
-                <div className="mt-8 sm:mt-[38px] flex flex-col lg:flex-row items-stretch lg:items-center gap-4 lg:gap-[91px]">
+                <div className="mt-7 sm:mt-[38px] flex flex-col lg:flex-row items-stretch lg:items-center gap-3.5 sm:gap-4 lg:gap-[91px]">
                     <form
                         onSubmit={handleSearchSubmit}
-                        className="flex-1 h-[56px] rounded-full border-2 border-[#D3D1CE] flex items-center pl-5 pr-2 focus-within:border-[#141937] transition-colors"
+                        className="w-full min-w-0 flex-1 h-[52px] sm:h-[56px] rounded-full border-2 border-[#D3D1CE] flex items-center pl-4 sm:pl-5 pr-1.5 sm:pr-2 gap-1 overflow-hidden focus-within:border-[#141937] transition-colors"
                     >
                         <Search className="w-[16px] h-[16px] text-[#1E1E1E] shrink-0" strokeWidth={1.8} />
                         <input
@@ -68,22 +68,22 @@ export default function CatalogPage() {
                                 if (e.target.value === '') setAppliedSearch('');
                             }}
                             placeholder="Cari Produk..."
-                            className="flex-1 bg-transparent px-4 text-[15.2px] text-[#090F15] placeholder:text-[#B3B3B3] focus:outline-none"
+                            className="flex-1 min-w-0 w-full bg-transparent px-2.5 sm:px-4 text-sm sm:text-[15.2px] text-[#090F15] placeholder:text-[#B3B3B3] focus:outline-none"
                         />
                         <button
                             type="submit"
-                            className="w-[106px] h-[40px] rounded-full bg-[#141937] text-white text-[15.2px] font-normal hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+                            className="px-5 sm:px-0 sm:w-[106px] h-[38px] sm:h-[40px] rounded-full bg-[#141937] text-white text-sm sm:text-[15.2px] font-normal hover:opacity-90 transition-opacity cursor-pointer shrink-0"
                         >
                             Cari
                         </button>
                     </form>
 
-                    <div className="relative w-full lg:w-[392px] h-[56px] shrink-0">
+                    <div className="relative w-full lg:w-[392px] h-[52px] sm:h-[56px] shrink-0">
                         <select
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value)}
                             aria-label="Urutkan produk"
-                            className={`w-full h-full appearance-none rounded-full border-2 border-[#D3D1CE] bg-white pl-6 pr-16 text-[15.2px] focus:outline-none focus:border-[#141937] cursor-pointer ${sortBy === 'default' ? 'text-[#B3B3B3]' : 'text-[#090F15]'
+                            className={`w-full h-full appearance-none rounded-full border-2 border-[#D3D1CE] bg-white pl-5 sm:pl-6 pr-14 sm:pr-16 text-sm sm:text-[15.2px] focus:outline-none focus:border-[#141937] cursor-pointer ${sortBy === 'default' ? 'text-[#B3B3B3]' : 'text-[#090F15]'
                                 }`}
                         >
                             <option value="default" className="text-[#090F15]">
@@ -99,7 +99,7 @@ export default function CatalogPage() {
                                 Stok Terbanyak
                             </option>
                         </select>
-                        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-[40px] h-[40px] rounded-full bg-black text-white flex items-center justify-center">
+                        <span className="pointer-events-none absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 w-[38px] h-[38px] sm:w-[40px] sm:h-[40px] rounded-full bg-black text-white flex items-center justify-center">
                             <ChevronDown className="w-5 h-5" strokeWidth={2.5} />
                         </span>
                     </div>

@@ -438,7 +438,7 @@ export default function HomePage() {
                 <div className="pt-16 pb-20 flex justify-center px-6">
                     <Link
                         to="/katalog"
-                        className="inline-flex items-center justify-center gap-2 min-w-[255px] h-[45px] px-5 border border-black text-[20px] sm:text-[21.5px] font-normal text-[#090F15] hover:bg-black hover:text-white transition-colors"
+                        className="inline-flex items-center justify-center gap-2 w-full sm:w-auto sm:min-w-[255px] max-w-[290px] h-[45px] px-5 border border-black text-[18px] sm:text-[21.5px] font-normal text-[#090F15] hover:bg-black hover:text-white transition-colors"
                     >
                         <span>Lihat Semua Produk</span>
                         <ArrowRight className="w-4 h-4" strokeWidth={1.8} />

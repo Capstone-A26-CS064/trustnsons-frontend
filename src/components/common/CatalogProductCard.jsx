@@ -244,7 +244,7 @@ export default function CatalogProductCard({ product }) {
                     </p>
                 </Link>
 
-                <div className="flex items-center justify-center gap-[5px] mt-0.5 shrink-0">
+                <div className="flex flex-wrap items-center justify-center gap-[5px] mt-0.5 shrink-0">
                     {sizes.map((size) => {
                         const inStock = Number(variants[size] ?? 0) > 0;
                         const isSelected = selectedSize === size && inStock;

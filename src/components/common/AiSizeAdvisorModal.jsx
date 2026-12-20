@@ -170,7 +170,7 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                 style={{
                     transform: `translate3d(${position.x}px, ${position.y}px, 0)`,
                 }}
-                className={`w-full max-w-[518px] bg-white rounded-[20px] shadow-[0_20px_50px_#8C8E8D] p-5 sm:p-6 relative ${isDragging ? 'cursor-grabbing select-none' : ''
+                className={`w-full max-w-[518px] max-h-[90vh] overflow-y-auto bg-white rounded-[20px] shadow-[0_20px_50px_#8C8E8D] p-5 sm:p-6 relative ${isDragging ? 'cursor-grabbing select-none' : ''
                     }`}
             >
                 <div
@@ -296,7 +296,7 @@ export default function AiSizeAdvisorModal({ isOpen, onClose, onRecommend }) {
                                 </p>
                             </div>
                         ) : (
-                            <div className="w-full min-h-[75px] rounded-[20px] bg-[#E1E1D9] flex items-center justify-center gap-5 px-5 py-3">
+                            <div className="w-full min-h-[75px] rounded-[20px] bg-[#E1E1D9] flex flex-wrap items-center justify-center gap-3 sm:gap-5 px-4 sm:px-5 py-3">
                                 <span className="font-poppins text-sm font-light text-black">
                                     Rekomendasi Ukuran Anda:
                                 </span>
